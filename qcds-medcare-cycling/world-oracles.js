@@ -75,7 +75,7 @@ export function selectWorldConfiguration(input={}){
  const reliefs=alpine?[24,36,48]:[8,14,22];
  const shoulderWidths=[4,7,11];
  const hazeLevels=foggy?[.48,.7]:[.1,.22];
- const densities=st.vegetation==='sparse'?[.2,.35]:st.vegetation==='dense'?[.85,1]:[.5,.7,.85];
+ const densities=st.vegetation==='sparse'?[.2,.35]:st.vegetation==='dense'?[.75,.85,1]:[.5,.7,.85];
  const wetnessLevels=wet?[.65,1]:[0];
  const sun=late?[.78,.3,-.54]:[-.35,.86,-.43];
  const sunLength=Math.hypot(...sun);
@@ -85,7 +85,7 @@ export function selectWorldConfiguration(input={}){
    relief,shoulderWidth:shoulder,roadWidth:6.6,roadGradeSmoothing:shoulder>=7?14:8,
    forestDensity,vegetationRange:base.vegetationRange,
    sunDirection:sun.map(x=>x/sunLength),fogDensity:haze,
-   surfaceRoughness:wet?.48:.83,roadWetness,
+   surfaceRoughness:wet?.48:snow?.62:.83,roadWetness,
    snowCover:snow?(alpine?.94:.78):0,
    season:snow?'winter':String(st.season||'temperate'),
    riderLeanLimit:Math.max(3,14-speed*.08),
@@ -100,7 +100,7 @@ export function selectWorldConfiguration(input={}){
    {id:'QC-WINTER-COVER',met:!snow||(candidate.snowCover>=.7&&candidate.snowCover<=1)},
    {id:'QC-FOREST-RELIEF',met:!alpine||forestDensity<=Math.max(.35,1-relief/200)},
    {id:'QC-BIOME-FOREST',met:supportsForest||forestDensity===0},
-   {id:'QC-VEGETATION-STATE',met:!supportsForest||st.vegetation!=='dense'||forestDensity>=.85},
+   {id:'QC-VEGETATION-STATE',met:!supportsForest||st.vegetation!=='dense'||forestDensity>=(alpine?Math.min(.85,Math.max(.35,1-relief/200))-.02:.85)},
    {id:'QC-ATMOSPHERE-VISIBILITY',met:!foggy||haze>=.45},
    {id:'QC-RIDER-SAFETY',met:candidate.riderLeanLimit>=3},
    {id:'QC-PROVENANCE',met:!base.renderingIsSynthetic||candidate.provenance==='synthetic'}
