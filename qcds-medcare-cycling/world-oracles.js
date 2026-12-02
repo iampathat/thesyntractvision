@@ -75,7 +75,7 @@ export function selectWorldConfiguration(input={}){
  const reliefs=alpine?[24,36,48]:[8,14,22];
  const shoulderWidths=[4,7,11];
  const hazeLevels=foggy?[.48,.7]:[.1,.22];
- const densities=st.vegetation==='sparse'?[.2,.35]:st.vegetation==='dense'?[.75,.85,1]:[.5,.7,.85];
+ const densities=st.vegetation==='sparse'?[.2,.35]:st.vegetation==='dense'?[.75,.8,.85,.9,1]:[.5,.65,.7,.85];
  const wetnessLevels=wet?[.65,1]:[0];
  const night=base.light==='night';
  const sun=night?[.25,.18,-.95]:late?[.78,.3,-.54]:[-.35,.86,-.43];
@@ -123,6 +123,7 @@ export function selectWorldConfiguration(input={}){
  const randomUnit=(lane,width,pass)=>worldSeedNumber(`${worldSeed}:${lane}:${width}:${pass}`)/1000001;
  let pool=ranked.slice(0,64);
  for(const width of [64,32,16,8,1]){
+  const inputWidth=pool.length;
   const mass=new Map();
   for(let lane=0;lane<lanes;lane++){
    const excluded=new Set([...laneHistory[lane]].filter(x=>pool.includes(x)));
@@ -153,7 +154,7 @@ export function selectWorldConfiguration(input={}){
     }
     excluded.add(active[selected]);
     laneHistory[lane].add(active[selected]);
-    traces.push({width,lane,pass,m,marked:k,active:n,selectedProbability:a[selected]**2,excluded:excluded.size});
+    traces.push({width,inputWidth,lane,pass,m,marked:k,active:n,selectedProbability:a[selected]**2,excluded:excluded.size});
    }
   }
   pool.sort((a,b)=>(mass.get(b)||0)-(mass.get(a)||0)||b.score-a.score);
@@ -162,10 +163,12 @@ export function selectWorldConfiguration(input={}){
   pool=pool.slice(0,Math.min(width,pool.length));
  }
  const winner=pool[0];
+ const finalProbability=votes.get(winner);
+ const boundary=Object.freeze({roadWidth:winner.candidate.roadWidth,shoulderWidth:winner.candidate.shoulderWidth,worldSeed,coordinateSpace:'route-global-metres'});
  return Object.freeze({...winner.candidate,
-  worldSeed,seedNumber,
+  worldSeed,seedNumber,boundary,
   score:winner.score,checks:winner.constraints,
-  amplification:{mode:'classical-amplitude-simulation',funnel:[64,32,16,8,1],lanes:4,probability:votes.get(winner),traces},
+  amplification:{mode:'classical-amplitude-simulation',funnel:[64,32,16,8,1],lanes:4,probability:finalProbability,traces},
   evaluated:choices.length,accepted:ranked.length,
   rejected:choices.length-ranked.length,
   topK:ranked.slice(0,3).map(x=>({score:x.score,relief:x.candidate.relief,shoulderWidth:x.candidate.shoulderWidth,fogDensity:x.candidate.fogDensity})),
