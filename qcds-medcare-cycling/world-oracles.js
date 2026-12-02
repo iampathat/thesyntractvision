@@ -64,7 +64,7 @@ export function selectWorldConfiguration(input={}){
  const alpine=/alpine|mountain/.test(biome);
  const supportsForest=/alpine|mountain|forest|countryside|woodland/.test(biome);
  const weather=String(st.weather||'').toLowerCase();
- const wet=/rain|storm/.test(weather)&&!/snow|blizzard|winter|snö/.test(weather);
+ const wet=/rain|storm|sleet|freezing rain/.test(weather)&&!/blizzard/.test(weather);
  const snow=/snow|blizzard|winter|snö/.test(weather)||/winter|snow/.test(String(st.season||'').toLowerCase());
  const foggy=base.foggy;
  const late=/late|sunset|dawn/i.test(String(st.lighting||''));
@@ -77,7 +77,8 @@ export function selectWorldConfiguration(input={}){
  const hazeLevels=foggy?[.48,.7]:[.1,.22];
  const densities=st.vegetation==='sparse'?[.2,.35]:st.vegetation==='dense'?[.75,.85,1]:[.5,.7,.85];
  const wetnessLevels=wet?[.65,1]:[0];
- const sun=late?[.78,.3,-.54]:[-.35,.86,-.43];
+ const night=base.light==='night';
+ const sun=night?[.25,.18,-.95]:late?[.78,.3,-.54]:[-.35,.86,-.43];
  const sunLength=Math.hypot(...sun);
  for(const relief of reliefs)for(const shoulder of shoulderWidths)for(const haze of hazeLevels)for(const density of densities)for(const roadWetness of wetnessLevels){
   const forestDensity=supportsForest?density:0;
@@ -115,10 +116,49 @@ export function selectWorldConfiguration(input={}){
  const ranked=choices.filter(x=>x.valid).sort((a,b)=>b.score-a.score||
   a.candidate.relief-b.candidate.relief||a.candidate.shoulderWidth-b.candidate.shoulderWidth);
  if(!ranked.length)throw Error('No QCDS world configuration satisfies joint constraints');
- const winner=ranked[0];
+ // Classical amplitude simulation over explicit valid world states.
+ // Each independent lane excludes its own previous selection.
+ const lanes=4, votes=new Map(), traces=[];
+ let pool=ranked.slice(0,64);
+ for(const width of [64,32,16,8,1]){
+  const mass=new Map();
+  for(let lane=0;lane<lanes;lane++){
+   const excluded=new Set();
+   const target=Math.max(...pool.map(x=>x.score));
+   for(let pass=0;pass<Math.min(2,pool.length);pass++){
+    const active=pool.filter(x=>!excluded.has(x));
+    const n=active.length;
+    const best=Math.max(...active.map(x=>x.score));
+    const marked=active.map(x=>x.score>=best-0.25);
+    const k=marked.filter(Boolean).length;
+    const theta=Math.asin(Math.sqrt(k/n));
+    const m=Math.max(0,Math.floor(Math.PI/(4*theta)-0.5));
+    const a=active.map(()=>1/Math.sqrt(n));
+    for(let j=0;j<m;j++){
+     for(let i=0;i<n;i++)if(marked[i])a[i]=-a[i];
+     const mean=a.reduce((u,v)=>u+v,0)/n;
+     for(let i=0;i<n;i++)a[i]=2*mean-a[i];
+    }
+    let selected=0;
+    for(let i=0;i<n;i++){
+     const p=a[i]*a[i];
+     mass.set(active[i],(mass.get(active[i])||0)+p);
+     if(p>a[selected]*a[selected]||(p===a[selected]*a[selected]&&active[i].score>active[selected].score))selected=i;
+    }
+    excluded.add(active[selected]);
+    traces.push({width,lane,pass,m,marked:k,active:n});
+   }
+  }
+  pool.sort((a,b)=>(mass.get(b)||0)-(mass.get(a)||0)||b.score-a.score);
+  const total=[...mass.values()].reduce((a,b)=>a+b,0);
+  for(const x of pool)votes.set(x,(mass.get(x)||0)/total);
+  pool=pool.slice(0,Math.min(width,pool.length));
+ }
+ const winner=pool[0];
  return Object.freeze({...winner.candidate,
   worldSeed,seedNumber,
   score:winner.score,checks:winner.constraints,
+  amplification:{mode:'classical-amplitude-simulation',funnel:[64,32,16,8,1],lanes:4,probability:votes.get(winner),traces},
   evaluated:choices.length,accepted:ranked.length,
   rejected:choices.length-ranked.length,
   topK:ranked.slice(0,3).map(x=>({score:x.score,relief:x.candidate.relief,shoulderWidth:x.candidate.shoulderWidth,fogDensity:x.candidate.fogDensity})),
