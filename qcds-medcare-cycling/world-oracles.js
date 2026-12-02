@@ -119,14 +119,18 @@ export function selectWorldConfiguration(input={}){
  // Classical amplitude simulation over explicit valid world states.
  // Each independent lane excludes its own previous selection.
  const lanes=4, votes=new Map(), traces=[];
+ const laneHistory=Array.from({length:lanes},()=>new Set());
+ const randomUnit=(lane,width,pass)=>worldSeedNumber(`${worldSeed}:${lane}:${width}:${pass}`)/1000001;
  let pool=ranked.slice(0,64);
  for(const width of [64,32,16,8,1]){
   const mass=new Map();
   for(let lane=0;lane<lanes;lane++){
-   const excluded=new Set();
-   const target=Math.max(...pool.map(x=>x.score));
+   const excluded=new Set([...laneHistory[lane]].filter(x=>pool.includes(x)));
+   // Re-entry retains exclusions until they would exhaust the surviving pool.
+   if(excluded.size>=pool.length)excluded.clear();
    for(let pass=0;pass<Math.min(2,pool.length);pass++){
-    const active=pool.filter(x=>!excluded.has(x));
+    let active=pool.filter(x=>!excluded.has(x));
+    if(!active.length){excluded.clear();active=pool.slice();}
     const n=active.length;
     const best=Math.max(...active.map(x=>x.score));
     const marked=active.map(x=>x.score>=best-0.25);
@@ -139,14 +143,17 @@ export function selectWorldConfiguration(input={}){
      const mean=a.reduce((u,v)=>u+v,0)/n;
      for(let i=0;i<n;i++)a[i]=2*mean-a[i];
     }
-    let selected=0;
+    let selected=n-1, cumulative=0, sampled=false;
+    const draw=randomUnit(lane,width,pass);
     for(let i=0;i<n;i++){
      const p=a[i]*a[i];
      mass.set(active[i],(mass.get(active[i])||0)+p);
-     if(p>a[selected]*a[selected]||(p===a[selected]*a[selected]&&active[i].score>active[selected].score))selected=i;
+     cumulative+=p;
+     if(!sampled&&draw<cumulative){selected=i;sampled=true;}
     }
     excluded.add(active[selected]);
-    traces.push({width,lane,pass,m,marked:k,active:n});
+    laneHistory[lane].add(active[selected]);
+    traces.push({width,lane,pass,m,marked:k,active:n,selectedProbability:a[selected]**2,excluded:excluded.size});
    }
   }
   pool.sort((a,b)=>(mass.get(b)||0)-(mass.get(a)||0)||b.score-a.score);
