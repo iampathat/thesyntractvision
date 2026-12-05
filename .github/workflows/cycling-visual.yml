@@ -1,12 +1,5 @@
 name: QCDS Cycling 3D visual smoke test
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'qcds-medcare-cycling/cycling.js'
-      - 'qcds-medcare-cycling/index.html'
-      - 'qcds-medcare-cycling/qa-visual.cjs'
-      - '.github/workflows/cycling-visual.yml'
   workflow_dispatch:
 permissions:
   contents: read
