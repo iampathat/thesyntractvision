@@ -194,7 +194,18 @@ export function buildWorldMesh(options={}){
  // Road sampling is independent of the coarse terrain grid to avoid angular bends.
  const roadRows=Math.max(rows,Math.ceil(length/2));
  for(let z=0;z<=rows;z++)for(let x=0;x<=cols;x++){
-  const px=-halfWidth+2*halfWidth*x/cols,pz=length*z/rows,py=field.height(px,pz);
+  const pz=length*z/rows;
+  // Concentrate terrain samples at the road and graded verge, while retaining
+  // the same outer world bounds. Coarse triangles must not bridge the road cut.
+  const center=field.center(pz),u=2*x/cols-1;
+  const edge=u<0?-halfWidth:halfWidth;
+  const verge=Math.min(halfWidth*.45,field.width*.5+field.oracle.shoulderWidth+2);
+  const a=Math.abs(u),near=Math.min(.5,Math.max(.15,4/cols));
+  const inner=center+Math.sign(u)*verge;
+  const px=(Math.abs(center)+verge<halfWidth)
+    ?(a<=near?lerp(center,inner,a/near):lerp(inner,edge,(a-near)/(1-near)))
+    :-halfWidth+2*halfWidth*x/cols;
+  const py=field.height(px,pz);
   const dx=(field.height(px+.5,pz)-field.height(px-.5,pz));
   const dz=(field.height(px,pz+.5)-field.height(px,pz-.5));
   const len=Math.hypot(dx,2,dz);
