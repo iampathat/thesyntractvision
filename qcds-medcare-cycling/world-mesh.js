@@ -67,7 +67,8 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
   for(let y=0;y<2;y++)for(let k=0;k<sides;k++){
    const angle=2*Math.PI*k/sides,x=Math.cos(angle),z=Math.sin(angle);
    mesh.positions.push(cx+x*radius*(y?.14:1),cy+y*height,cz+z*radius*(y?.14:1));
-   const n=Math.hypot(x,.18,z);mesh.normals.push(x/n,.18/n,z/n);
+   const taper=.86*radius/Math.max(height,1e-6);
+   const n=Math.hypot(x,taper,z);mesh.normals.push(x/n,taper/n,z/n);
   }
   for(let k=0;k<sides;k++){
    const a=base+k,b=base+(k+1)%sides,c=a+sides,d=b+sides;
@@ -84,12 +85,14 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
   const ux=rl>1e-5?rx/rl:1,uy=0,uz=rl>1e-5?rz/rl:0;
   const vx=ty*uz-tz*uy,vy=tz*ux-tx*uz,vz=tx*uy-ty*ux;
   const sides=8,base=trunks.positions.length/3;
+  const taper=.42*radius/len;
   for(let end=0;end<2;end++)for(let k=0;k<sides;k++){
    const angle=2*Math.PI*k/sides,c=Math.cos(angle),s=Math.sin(angle);
    const nx=ux*c+vx*s,ny=uy*c+vy*s,nz=uz*c+vz*s;
    const r=radius*(end?.58:1);
    trunks.positions.push((end?bx:ax)+nx*r,(end?by:ay)+ny*r,(end?bz:az)+nz*r);
-   trunks.normals.push(nx,ny,nz);
+   const normalLength=Math.hypot(1,taper);
+   trunks.normals.push((nx+tx*taper)/normalLength,(ny+ty*taper)/normalLength,(nz+tz*taper)/normalLength);
   }
   for(let k=0;k<sides;k++){
    const a=base+k,b=base+(k+1)%sides,c=a+sides,d=b+sides;
