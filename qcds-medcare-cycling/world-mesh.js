@@ -217,8 +217,8 @@ export function buildWorldMesh(options={}){
   const py=field.height(px,pz)-clearance;
   const dx=(field.height(px+.5,pz)-field.height(px-.5,pz));
   const dz=(field.height(px,pz+.5)-field.height(px,pz-.5));
-  const len=Math.hypot(dx,2,dz);
-  positions.push(px,py,pz);normals.push(-dx/len,2/len,-dz/len);
+  const len=Math.hypot(dx,1,dz);
+  positions.push(px,py,pz);normals.push(-dx/len,1/len,-dz/len);
  }
  for(let z=0;z<terrainRows;z++)for(let x=0;x<cols;x++){
   const a=z*(cols+1)+x,b=a+cols+1;
@@ -250,8 +250,8 @@ export function buildWorldMesh(options={}){
    // Match road lighting to the shared terrain field, including slopes and bends.
    const gx=field.height(ex+.5,ez)-field.height(ex-.5,ez);
    const gz=field.height(ex,ez+.5)-field.height(ex,ez-.5);
-   const norm=Math.hypot(gx,2,gz);
-   roadNormals.push(-gx/norm,2/norm,-gz/norm);
+   const norm=Math.hypot(gx,1,gz);
+   roadNormals.push(-gx/norm,1/norm,-gz/norm);
   }
   if(z<roadRows)for(let j=0;j<crossSections-1;j++){
    const a=z*crossSections+j,b=a+crossSections;
