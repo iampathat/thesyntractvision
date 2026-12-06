@@ -118,6 +118,16 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
    const a=base+layer*sides+k,b=base+layer*sides+(k+1)%sides,c=a+sides,d=b+sides;
    crowns.indices.push(a,c,b,b,c,d);
   }
+  // Close the canopy at both ends: open rings expose the sky when viewed
+  // from below or from an elevated camera. Share rim vertices for smooth lighting.
+  const bottom=crowns.positions.length/3,top=bottom+1;
+  crowns.positions.push(cx,cy,cz,cx,cy+height,cz);
+  crowns.normals.push(0,0,0,0,0,0);
+  const last=base+(levels.length-1)*sides;
+  for(let k=0;k<sides;k++){
+   const next=(k+1)%sides;
+   crowns.indices.push(bottom,base+k,base+next,top,last+next,last+k);
+  }
   // Area-weighted normals follow the actual QCDS-selected, irregular 3D canopy.
   // This keeps lighting stable across camera perspectives and world seeds.
   for(let i=indexStart;i<crowns.indices.length;i+=3){
