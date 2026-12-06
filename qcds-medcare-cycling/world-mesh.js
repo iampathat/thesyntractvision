@@ -147,7 +147,16 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
    if(flooded.some(([x0,x1,z0,z1])=>x+crownRadius>x0&&x-crownRadius<x1&&zz+crownRadius>z0&&zz-crownRadius<z1))continue;
    // Whole-canopy disk uses the same QCDS terrain, road and water as the mesh.
    if(!acceptForestFootprint(field,{x,z:zz,radius:crownRadius,water}))continue;
-   ring(trunks,x,ground,zz,.24+height*.012,height*.34);
+   // Sink the trunk base below the lowest nearby ground sample so trees
+   // remain rooted on steep slopes instead of exposing a floating base.
+   const trunkRadius=.24+height*.012;
+   let rootY=ground;
+   for(let k=0;k<8;k++){
+    const angle=k*Math.PI/4;
+    rootY=Math.min(rootY,field.height(x+Math.cos(angle)*trunkRadius,zz+Math.sin(angle)*trunkRadius));
+   }
+   rootY-=.06;
+   ring(trunks,x,rootY,zz,trunkRadius,ground+height*.34-rootY);
    // Three overlapping, camera-independent 3D foliage volumes per accepted tree.
    // Their shared trunk/footprint comes from the SAME accepted world oracle.
    crown(x,ground+height*.24,zz,crownRadius,height*.76,field.seed);
