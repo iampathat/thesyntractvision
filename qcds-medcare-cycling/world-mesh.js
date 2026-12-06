@@ -193,8 +193,11 @@ export function buildWorldMesh(options={}){
  const pathPositions=[],pathTangents=[],pathCurvatures=[];
  // Road sampling is independent of the coarse terrain grid to avoid angular bends.
  const roadRows=Math.max(rows,Math.ceil(length/2));
- for(let z=0;z<=rows;z++)for(let x=0;x<=cols;x++){
-  const pz=length*z/rows;
+ // Keep terrain and road longitudinal samples aligned near the graded verge.
+ // A coarse longitudinal terrain triangle can otherwise cross above the asphalt.
+ const terrainRows=roadRows;
+ for(let z=0;z<=terrainRows;z++)for(let x=0;x<=cols;x++){
+  const pz=length*z/terrainRows;
   // Concentrate terrain samples at the road and graded verge, while retaining
   // the same outer world bounds. Coarse triangles must not bridge the road cut.
   const center=field.center(pz),u=2*x/cols-1;
@@ -211,7 +214,7 @@ export function buildWorldMesh(options={}){
   const len=Math.hypot(dx,2,dz);
   positions.push(px,py,pz);normals.push(-dx/len,2/len,-dz/len);
  }
- for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
+ for(let z=0;z<terrainRows;z++)for(let x=0;x<cols;x++){
   const a=z*(cols+1)+x,b=a+cols+1;
   indices.push(a,b,a+1,a+1,b,b+1);
  }
@@ -243,5 +246,5 @@ export function buildWorldMesh(options={}){
  return {field,water,forest:buildWorldForest(field,{length,halfWidth,water}),terrain:{positions:new Float32Array(positions),normals:new Float32Array(normals),indices:new Uint32Array(indices)},
   road:{positions:new Float32Array(roadPositions),normals:new Float32Array(roadNormals),indices:new Uint32Array(roadIndices),
    path:{positions:new Float32Array(pathPositions),tangents:new Float32Array(pathTangents),curvatures:new Float32Array(pathCurvatures)}},
-  dimensions:{cols,rows,length,halfWidth},synthetic:true};
+  dimensions:{cols,rows:terrainRows,length,halfWidth},synthetic:true};
 }
