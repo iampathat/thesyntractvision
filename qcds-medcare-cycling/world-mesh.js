@@ -213,7 +213,9 @@ export function worldRiderPose(field,z,{lane=0,cadence=80,speedKmh=0}={}){
 export function buildWorldMesh(options={}){
  const field=createWorldField(options),step=clamp(options.step||6,1,24);
  const halfWidth=clamp(options.halfWidth||96,12,1000),length=clamp(options.length||240,24,4000);
- const cols=Math.ceil(2*halfWidth/step),rows=Math.ceil(length/step);
+ // An even column count guarantees a centreline terrain vertex on every row.
+ // Keep at least eight columns so narrow worlds still resolve both shoulders.
+ const cols=Math.max(8,2*Math.ceil(halfWidth/step)),rows=Math.ceil(length/step);
  const positions=[],normals=[],indices=[],roadPositions=[],roadNormals=[],roadIndices=[];
  const pathPositions=[],pathTangents=[],pathCurvatures=[];
  // Road sampling is independent of the coarse terrain grid to avoid angular bends.
