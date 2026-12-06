@@ -180,11 +180,13 @@ export function worldRiderPose(field,z,{lane=0,cadence=80,speedKmh=0}={}){
  const curvature=Math.atan2(prev[2]*next[0]-prev[0]*next[2],prev[0]*next[0]+prev[2]*next[2])/arc;
  const speed=clamp(Number(speedKmh)||0,0,150)/3.6;
  const leanLimit=field.oracle.riderLeanLimit*Math.PI/180;
- const lean=clamp(Math.atan(speed*speed*curvature/9.81),-leanLimit,leanLimit);
  const lateral=clamp(lane,-field.width*.35,field.width*.35);
+ // Parallel lanes have different turning radii from the centreline.
+ const laneCurvature=curvature/Math.max(.25,1-lateral*curvature);
+ const lean=clamp(Math.atan(speed*speed*laneCurvature/9.81),-leanLimit,leanLimit);
  const x=p.x+Math.cos(heading)*lateral,worldZ=z-Math.sin(heading)*lateral;
  return {x,y:field.height(x,worldZ)+.05,z:worldZ,heading,lean,
-  cadence:clamp(Number(cadence)||0,0,200),curvature,worldSeed:field.oracle.worldSeed};
+  cadence:clamp(Number(cadence)||0,0,200),curvature:laneCurvature,worldSeed:field.oracle.worldSeed};
 }
 export function buildWorldMesh(options={}){
  const field=createWorldField(options),step=clamp(options.step||6,1,24);
