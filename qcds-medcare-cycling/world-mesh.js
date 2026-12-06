@@ -176,7 +176,8 @@ export function worldRiderPose(field,z,{lane=0,cadence=80,speedKmh=0}={}){
  const p=field.road(z),t=p.tangent;
  const heading=Math.atan2(t[0],t[2]);
  const prev=field.road(z-1.5).tangent,next=field.road(z+1.5).tangent;
- const curvature=Math.atan2(prev[2]*next[0]-prev[0]*next[2],prev[0]*next[0]+prev[2]*next[2])/3;
+ const arc=Math.hypot(field.center(z+1.5)-field.center(z-1.5),3);
+ const curvature=Math.atan2(prev[2]*next[0]-prev[0]*next[2],prev[0]*next[0]+prev[2]*next[2])/arc;
  const speed=clamp(Number(speedKmh)||0,0,150)/3.6;
  const leanLimit=field.oracle.riderLeanLimit*Math.PI/180;
  const lean=clamp(Math.atan(speed*speed*curvature/9.81),-leanLimit,leanLimit);
@@ -229,9 +230,12 @@ export function buildWorldMesh(options={}){
   pathPositions.push(p.x,p.y+.035,p.z);
   pathTangents.push(...p.tangent);
   const ds=.75,prev=field.road(p.z-ds).tangent,next=field.road(p.z+ds).tangent;
-  const cross=prev[0]*next[2]-prev[2]*next[0];
+  const cross=prev[2]*next[0]-prev[0]*next[2];
   const dot=prev[0]*next[0]+prev[2]*next[2];
-  pathCurvatures.push(Math.atan2(cross,dot)/(2*ds));
+  // Match worldRiderPose's signed heading convention; use horizontal arc
+  // length rather than longitudinal Z distance for the curvature denominator.
+  const arc=Math.hypot(field.center(p.z+ds)-field.center(p.z-ds),2*ds);
+  pathCurvatures.push(Math.atan2(cross,dot)/arc);
   const side=[tz/m,-tx/m];
   // Sample across the road as well as along it so the ribbon follows the
   // shared height field at the centre and intermediate wheel tracks.
