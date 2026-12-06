@@ -30,8 +30,11 @@ export function createWorldField(options={}){
  };
  const width=oracle.roadWidth;
  const height=(x,z)=>{
-  const distance=Math.abs(x-center(z));
-  const t=smooth(clamp((distance-width/2)/oracle.shoulderWidth,0,1));
+  // Measure the shoulder perpendicular to the local road direction, not along
+  // the global X axis. This keeps the graded verge consistent through bends.
+  const slope=(center(z+.5)-center(z-.5));
+  const distance=Math.abs(x-center(z))/Math.hypot(1,slope);
+  const t=smooth(clamp((distance-width/2)/Math.max(.01,oracle.shoulderWidth),0,1));
   return lerp(roadHeight(z),raw(x,z),t);
  };
  const road=z=>{
@@ -188,6 +191,8 @@ export function buildWorldMesh(options={}){
  const cols=Math.ceil(2*halfWidth/step),rows=Math.ceil(length/step);
  const positions=[],normals=[],indices=[],roadPositions=[],roadNormals=[],roadIndices=[];
  const pathPositions=[],pathTangents=[],pathCurvatures=[];
+ // Road sampling is independent of the coarse terrain grid to avoid angular bends.
+ const roadRows=Math.max(rows,Math.ceil(length/2));
  for(let z=0;z<=rows;z++)for(let x=0;x<=cols;x++){
   const px=-halfWidth+2*halfWidth*x/cols,pz=length*z/rows,py=field.height(px,pz);
   const dx=(field.height(px+.5,pz)-field.height(px-.5,pz));
@@ -199,8 +204,8 @@ export function buildWorldMesh(options={}){
   const a=z*(cols+1)+x,b=a+cols+1;
   indices.push(a,b,a+1,a+1,b,b+1);
  }
- for(let z=0;z<=rows;z++){
-  const p=field.road(length*z/rows),tx=p.tangent[0],tz=p.tangent[2],m=Math.hypot(tx,tz);
+ for(let z=0;z<=roadRows;z++){
+  const p=field.road(length*z/roadRows),tx=p.tangent[0],tz=p.tangent[2],m=Math.hypot(tx,tz);
   // Shared rider/camera/road frame: same QCDS-selected grade and geometry.
   pathPositions.push(p.x,p.y+.035,p.z);
   pathTangents.push(...p.tangent);
@@ -221,7 +226,7 @@ export function buildWorldMesh(options={}){
    const norm=Math.hypot(gx,2,gz);
    roadNormals.push(-gx/norm,2/norm,-gz/norm);
   }
-  if(z<rows){const a=z*2;roadIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
+  if(z<roadRows){const a=z*2;roadIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
  }
  const water=buildWorldWater(field,{length,halfWidth,enabled:options.route?.demo===true&&/alpine/i.test(String(options.route?.id||''))});
  return {field,water,forest:buildWorldForest(field,{length,halfWidth,water}),terrain:{positions:new Float32Array(positions),normals:new Float32Array(normals),indices:new Uint32Array(indices)},
