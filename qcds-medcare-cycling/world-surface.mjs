@@ -2,15 +2,16 @@
  * Camera-independent materials derived from the same complete QCDS world oracle.
  */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const finite=(value,fallback)=>value==null||!Number.isFinite(Number(value))?fallback:Number(value);
 export function worldSurface(oracle){
  if(!oracle || !Array.isArray(oracle.sunDirection) || oracle.sunDirection.length!==3)throw Error('Missing joint world oracle');
  const sun=oracle.sunDirection;
  if(!sun.every(Number.isFinite))throw Error('Invalid sunlight vector');
- const wet=clamp(Number(oracle.roadWetness)||0,0,1);
- const rough=clamp(Number(oracle.surfaceRoughness)??.83,0,1);
- const shadow=clamp(Number(oracle.shadowStrength)||0,0,1);
- const relief=clamp(Number(oracle.relief)||0,0,60);
- const density=clamp(Number(oracle.forestDensity)||0,0,1);
+ const wet=clamp(finite(oracle.roadWetness,0),0,1);
+ const rough=clamp(finite(oracle.surfaceRoughness,.83),0,1);
+ const shadow=clamp(finite(oracle.shadowStrength,0),0,1);
+ const relief=clamp(finite(oracle.relief,0),0,60);
+ const density=clamp(finite(oracle.forestDensity,0),0,1);
  const late=sun[1]<.6;
  const roadDry=[.38,.36,.32],roadWet=[.19,.21,.23];
  const road=roadDry.map((v,i)=>v*(1-wet)+roadWet[i]*wet);
