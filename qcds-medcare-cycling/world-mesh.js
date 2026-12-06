@@ -233,7 +233,11 @@ export function buildWorldMesh(options={}){
   const dot=prev[0]*next[0]+prev[2]*next[2];
   pathCurvatures.push(Math.atan2(cross,dot)/(2*ds));
   const side=[tz/m,-tx/m];
-  for(const edge of [-1,1]){
+  // Sample across the road as well as along it so the ribbon follows the
+  // shared height field at the centre and intermediate wheel tracks.
+  const crossSections=5;
+  for(let j=0;j<crossSections;j++){
+   const edge=2*j/(crossSections-1)-1;
    const ex=p.x+side[0]*field.width*.5*edge,ez=p.z+side[1]*field.width*.5*edge;
    // Sample the SAME continuous world height field at each road edge.
    // A constant centerline Y makes curved, sloping roads float above or cut through terrain.
@@ -245,7 +249,10 @@ export function buildWorldMesh(options={}){
    const norm=Math.hypot(gx,2,gz);
    roadNormals.push(-gx/norm,2/norm,-gz/norm);
   }
-  if(z<roadRows){const a=z*2;roadIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
+  if(z<roadRows)for(let j=0;j<crossSections-1;j++){
+   const a=z*crossSections+j,b=a+crossSections;
+   roadIndices.push(a,b,a+1,a+1,b,b+1);
+  }
  }
  const water=buildWorldWater(field,{length,halfWidth,enabled:options.route?.demo===true&&/alpine/i.test(String(options.route?.id||''))});
  return {field,water,forest:buildWorldForest(field,{length,halfWidth,water}),terrain:{positions:new Float32Array(positions),normals:new Float32Array(normals),indices:new Uint32Array(indices)},
