@@ -208,7 +208,12 @@ export function buildWorldMesh(options={}){
   const px=(Math.abs(center)+verge<halfWidth)
     ?(a<=near?lerp(center,inner,a/near):lerp(inner,edge,(a-near)/(1-near)))
     :-halfWidth+2*halfWidth*x/cols;
-  const py=field.height(px,pz);
+  // Keep the terrain below the road ribbon, including interpolated edge triangles.
+  // Fade the small clearance into the graded shoulder to avoid a visible trench.
+  const slope=field.center(pz+.5)-field.center(pz-.5);
+  const distance=Math.abs(px-center)/Math.hypot(1,slope);
+  const clearance=.08*(1-smooth(clamp((distance-field.width*.5)/Math.max(.5,field.oracle.shoulderWidth),0,1)));
+  const py=field.height(px,pz)-clearance;
   const dx=(field.height(px+.5,pz)-field.height(px-.5,pz));
   const dz=(field.height(px,pz+.5)-field.height(px,pz-.5));
   const len=Math.hypot(dx,2,dz);
