@@ -278,8 +278,10 @@ export function buildWorldMesh(options={}){
    const roadY=field.height(ex,ez)+.035;
    roadPositions.push(ex,roadY,ez);
    // Match road lighting to the shared terrain field, including slopes and bends.
-   const gx=field.height(ex+.5,ez)-field.height(ex-.5,ez);
-   const gz=field.height(ex,ez+.5)-field.height(ex,ez-.5);
+   const normalStep=Math.min(.25,field.width/16);
+   // Resolve the local asphalt slope without averaging across the graded verge.
+   const gx=(field.height(ex+normalStep,ez)-field.height(ex-normalStep,ez))/(2*normalStep);
+   const gz=(field.height(ex,ez+normalStep)-field.height(ex,ez-normalStep))/(2*normalStep);
    const norm=Math.hypot(gx,1,gz);
    roadNormals.push(-gx/norm,1/norm,-gz/norm);
   }
