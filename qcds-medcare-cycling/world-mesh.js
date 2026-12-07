@@ -83,19 +83,6 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
  // Forest geometry is forbidden in biomes rejected by the joint world oracle.
  // For valid forest biomes, density controls actual instance count, not only metadata.
  const enabled=density>0;
- const ring=(mesh,cx,cy,cz,radius,height,sides=6)=>{
-  const base=mesh.positions.length/3;
-  for(let y=0;y<2;y++)for(let k=0;k<sides;k++){
-   const angle=2*Math.PI*k/sides,x=Math.cos(angle),z=Math.sin(angle);
-   mesh.positions.push(cx+x*radius*(y?.14:1),cy+y*height,cz+z*radius*(y?.14:1));
-   const taper=.86*radius/Math.max(height,1e-6);
-   const n=Math.hypot(x,taper,z);mesh.normals.push(x/n,taper/n,z/n);
-  }
-  for(let k=0;k<sides;k++){
-   const a=base+k,b=base+(k+1)%sides,c=a+sides,d=b+sides;
-   mesh.indices.push(a,c,b,b,c,d);
-  }
- };
  // Camera-independent woody branches connect each accepted crown lobe to its trunk.
  // Branches are actual triangles in the SAME forest mesh and world coordinate frame.
  const branch=(ax,ay,az,bx,by,bz,radius)=>{
@@ -187,13 +174,31 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
    let rootY=ground;
    for(let k=0;k<8;k++){
     const angle=k*Math.PI/4;
-    rootY=Math.min(rootY,field.height(x+Math.cos(angle)*trunkRadius,zz+Math.sin(angle)*trunkRadius));
+    rootY=Math.min(rootY,field.height(x+Math.cos(angle)*trunkRadius*1.55,zz+Math.sin(angle)*trunkRadius*1.55));
    }
    rootY-=.06;
    // Continue the woody stem into the crown so branches remain attached
    // even when the lower foliage is viewed from the road.
    const stemTop=ground+height*.58;
-   ring(trunks,x,rootY,zz,trunkRadius,stemTop-rootY);
+   // A continuous tapered stem with a wider root flare and a narrower upper bole.
+   // Shared ring vertices prevent cracks and keep lighting continuous.
+   {
+    const sides=10,base=trunks.positions.length/3;
+    const levels=[0,Math.min(.12,.65/(stemTop-rootY)),.48,1];
+    const radii=[1.55,1,.65,.14];
+    for(let j=0;j<levels.length;j++)for(let k=0;k<sides;k++){
+     const angle=k*2*Math.PI/sides,dx=Math.cos(angle),dz=Math.sin(angle);
+     const lo=Math.max(0,j-1),hi=Math.min(levels.length-1,j+1);
+     const taper=(radii[lo]-radii[hi])*trunkRadius/((levels[hi]-levels[lo])*(stemTop-rootY));
+     const n=Math.hypot(1,taper);
+     trunks.positions.push(x+dx*trunkRadius*radii[j],rootY+levels[j]*(stemTop-rootY),zz+dz*trunkRadius*radii[j]);
+     trunks.normals.push(dx/n,taper/n,dz/n);
+    }
+    for(let j=0;j<levels.length-1;j++)for(let k=0;k<sides;k++){
+     const a=base+j*sides+k,b=base+j*sides+(k+1)%sides,c=a+sides,d=b+sides;
+     trunks.indices.push(a,c,b,b,c,d);
+    }
+   }
    // Three overlapping, camera-independent 3D foliage volumes per accepted tree.
    // Their shared trunk/footprint comes from the SAME accepted world oracle.
    crown(x,ground+height*.24,zz,crownRadius,height*.76,field.seed);
