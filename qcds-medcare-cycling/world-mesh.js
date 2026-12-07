@@ -219,7 +219,7 @@ export function buildWorldMesh(options={}){
  const positions=[],normals=[],indices=[],roadPositions=[],roadNormals=[],roadIndices=[];
  const pathPositions=[],pathTangents=[],pathCurvatures=[];
  // Road sampling is independent of the coarse terrain grid to avoid angular bends.
- const roadRows=Math.max(rows,Math.ceil(length/2));
+ const roadRows=Math.max(rows,Math.ceil(length/Math.min(2,Math.max(1,field.width/4))));
  // Keep terrain and road longitudinal samples aligned near the graded verge.
  // A coarse longitudinal terrain triangle can otherwise cross above the asphalt.
  const terrainRows=roadRows;
@@ -269,7 +269,7 @@ export function buildWorldMesh(options={}){
   const side=[tz/m,-tx/m];
   // Sample across the road as well as along it so the ribbon follows the
   // shared height field at the centre and intermediate wheel tracks.
-  const crossSections=5;
+  const crossSections=2*Math.max(2,Math.ceil(field.width/1.5))+1;
   for(let j=0;j<crossSections;j++){
    const edge=2*j/(crossSections-1)-1;
    const ex=p.x+side[0]*field.width*.5*edge,ez=p.z+side[1]*field.width*.5*edge;
