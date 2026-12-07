@@ -45,10 +45,13 @@ export function createWorldField(options={}){
   sectionCache.set(z,frame);
   return frame;
  };
+ const roadDistance=(x,z)=>{
+  const frame=section(z);
+  return Math.abs(x-frame.x)/frame.scale;
+ };
  const height=(x,z)=>{
   // Measure the shoulder perpendicular to the local road direction.
-  const frame=section(z);
-  const distance=Math.abs(x-frame.x)/frame.scale;
+  const distance=roadDistance(x,z);
   const t=smooth(clamp((distance-width/2)/Math.max(.01,oracle.shoulderWidth),0,1));
   // Outside the graded verge, road elevation cannot affect terrain.
   // Inside the asphalt, raw terrain noise cannot affect the road.
@@ -62,7 +65,7 @@ export function createWorldField(options={}){
   const len=Math.hypot(...tangent);
   return {x,y,z,tangent:tangent.map(v=>v/len),width};
  };
- return {oracle,seed,width,height,road,center,roadHeight};
+ return {oracle,seed,width,height,road,center,roadHeight,roadDistance};
 }
 /** Jointly constrained tree instances: the SAME height field, road clearance,
  * vegetation density and selected world oracle control every placement. */
@@ -243,8 +246,7 @@ export function buildWorldMesh(options={}){
  // A coarse longitudinal terrain triangle can otherwise cross above the asphalt.
  const terrainRows=roadRows;
  const terrainHeight=(x,z)=>{
-  const slope=field.center(z+.5)-field.center(z-.5);
-  const distance=Math.abs(x-field.center(z))/Math.hypot(1,slope);
+  const distance=field.roadDistance(x,z);
   const clearance=.08*(1-smooth(clamp((distance-field.width*.5)/Math.max(.5,field.oracle.shoulderWidth),0,1)));
   return field.height(x,z)-clearance;
  };
@@ -278,7 +280,7 @@ export function buildWorldMesh(options={}){
   // Shared rider/camera/road frame: same QCDS-selected grade and geometry.
   pathPositions.push(p.x,p.y+.035,p.z);
   pathTangents.push(...p.tangent);
-  const ds=.75,prev=field.road(p.z-ds).tangent,next=field.road(p.z+ds).tangent;
+  const ds=1.5,prev=field.road(p.z-ds).tangent,next=field.road(p.z+ds).tangent;
   const cross=prev[2]*next[0]-prev[0]*next[2];
   const dot=prev[0]*next[0]+prev[2]*next[2];
   // Match worldRiderPose's signed heading convention; use horizontal arc
