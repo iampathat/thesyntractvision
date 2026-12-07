@@ -198,6 +198,18 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
      const a=base+j*sides+k,b=base+j*sides+(k+1)%sides,c=a+sides,d=b+sides;
      trunks.indices.push(a,c,b,b,c,d);
     }
+    // Close the upper stem with a separate rim so cap normals do not
+    // flatten the smooth bark lighting. The root remains buried.
+    const cap=trunks.positions.length/3;
+    trunks.positions.push(x,stemTop,zz);
+    trunks.normals.push(0,1,0);
+    const rim=base+(levels.length-1)*sides;
+    for(let k=0;k<sides;k++){
+     const i=(rim+k)*3;
+     trunks.positions.push(trunks.positions[i],trunks.positions[i+1],trunks.positions[i+2]);
+     trunks.normals.push(0,1,0);
+    }
+    for(let k=0;k<sides;k++)trunks.indices.push(cap,cap+1+(k+1)%sides,cap+1+k);
    }
    // Three overlapping, camera-independent 3D foliage volumes per accepted tree.
    // Their shared trunk/footprint comes from the SAME accepted world oracle.
