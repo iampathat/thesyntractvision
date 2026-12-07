@@ -223,6 +223,12 @@ export function buildWorldMesh(options={}){
  // Keep terrain and road longitudinal samples aligned near the graded verge.
  // A coarse longitudinal terrain triangle can otherwise cross above the asphalt.
  const terrainRows=roadRows;
+ const terrainHeight=(x,z)=>{
+  const slope=field.center(z+.5)-field.center(z-.5);
+  const distance=Math.abs(x-field.center(z))/Math.hypot(1,slope);
+  const clearance=.08*(1-smooth(clamp((distance-field.width*.5)/Math.max(.5,field.oracle.shoulderWidth),0,1)));
+  return field.height(x,z)-clearance;
+ };
  for(let z=0;z<=terrainRows;z++)for(let x=0;x<=cols;x++){
   const pz=length*z/terrainRows;
   // Concentrate terrain samples at the road and graded verge, while retaining
@@ -237,12 +243,10 @@ export function buildWorldMesh(options={}){
     :-halfWidth+2*halfWidth*x/cols;
   // Keep the terrain below the road ribbon, including interpolated edge triangles.
   // Fade the small clearance into the graded shoulder to avoid a visible trench.
-  const slope=field.center(pz+.5)-field.center(pz-.5);
-  const distance=Math.abs(px-center)/Math.hypot(1,slope);
-  const clearance=.08*(1-smooth(clamp((distance-field.width*.5)/Math.max(.5,field.oracle.shoulderWidth),0,1)));
-  const py=field.height(px,pz)-clearance;
-  const dx=(field.height(px+.5,pz)-field.height(px-.5,pz));
-  const dz=(field.height(px,pz+.5)-field.height(px,pz-.5));
+  const py=terrainHeight(px,pz);
+  // Differentiate the rendered surface, including the shoulder clearance.
+  const dx=terrainHeight(px+.5,pz)-terrainHeight(px-.5,pz);
+  const dz=terrainHeight(px,pz+.5)-terrainHeight(px,pz-.5);
   const len=Math.hypot(dx,1,dz);
   positions.push(px,py,pz);normals.push(-dx/len,1/len,-dz/len);
  }
