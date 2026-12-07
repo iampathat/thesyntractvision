@@ -22,11 +22,18 @@ export function createWorldField(options={}){
  const center=z=>Math.sin(z*.007+seed*.1)*8+Math.sin(z*.019+seed*.03)*2.4;
  const raw=(x,z)=>amplitude*((noise(x/160,z/160,seed)-.5)*1.6+(noise(x/47,z/47,seed+9)-.5)*.48)
    +(noise(x/12,z/12,seed+27)-.5)*1.4;
+ const gradeCache=new Map();
  const roadHeight=z=>{
+  if(gradeCache.has(z))return gradeCache.get(z);
   const x=center(z),radius=oracle.roadGradeSmoothing;
   // The jointly selected grade-smoothing radius changes the actual road and
   // the terrain carved beneath it, rather than remaining unused metadata.
-  return .5*raw(x,z)+.25*(raw(center(z-radius),z-radius)+raw(center(z+radius),z+radius));
+  const y=.5*raw(x,z)+.25*(raw(center(z-radius),z-radius)+raw(center(z+radius),z+radius));
+  // Bounded cache: terrain rows reuse the same grade across vertices and normals.
+  // Exact coordinate keys preserve deterministic geometry and rider contact.
+  if(gradeCache.size>=8192)gradeCache.clear();
+  gradeCache.set(z,y);
+  return y;
  };
  const width=oracle.roadWidth;
  const height=(x,z)=>{
