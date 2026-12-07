@@ -36,12 +36,24 @@ export function createWorldField(options={}){
   return y;
  };
  const width=oracle.roadWidth;
+ // Reuse the road cross-section frame for terrain rows and normal samples.
+ const sectionCache=new Map();
+ const section=z=>{
+  if(sectionCache.has(z))return sectionCache.get(z);
+  const frame={x:center(z),scale:Math.hypot(1,center(z+.5)-center(z-.5))};
+  if(sectionCache.size>=8192)sectionCache.clear();
+  sectionCache.set(z,frame);
+  return frame;
+ };
  const height=(x,z)=>{
-  // Measure the shoulder perpendicular to the local road direction, not along
-  // the global X axis. This keeps the graded verge consistent through bends.
-  const slope=(center(z+.5)-center(z-.5));
-  const distance=Math.abs(x-center(z))/Math.hypot(1,slope);
+  // Measure the shoulder perpendicular to the local road direction.
+  const frame=section(z);
+  const distance=Math.abs(x-frame.x)/frame.scale;
   const t=smooth(clamp((distance-width/2)/Math.max(.01,oracle.shoulderWidth),0,1));
+  // Outside the graded verge, road elevation cannot affect terrain.
+  // Inside the asphalt, raw terrain noise cannot affect the road.
+  if(t===1)return raw(x,z);
+  if(t===0)return roadHeight(z);
   return lerp(roadHeight(z),raw(x,z),t);
  };
  const road=z=>{
