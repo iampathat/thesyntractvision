@@ -49,9 +49,8 @@ export function createWorldField(options={}){
   const frame=section(z);
   return Math.abs(x-frame.x)/frame.scale;
  };
- const height=(x,z)=>{
+ const height=(x,z,distance=roadDistance(x,z))=>{
   // Measure the shoulder perpendicular to the local road direction.
-  const distance=roadDistance(x,z);
   const t=smooth(clamp((distance-width/2)/Math.max(.01,oracle.shoulderWidth),0,1));
   // Outside the graded verge, road elevation cannot affect terrain.
   // Inside the asphalt, raw terrain noise cannot affect the road.
@@ -191,7 +190,10 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
     rootY=Math.min(rootY,field.height(x+Math.cos(angle)*trunkRadius,zz+Math.sin(angle)*trunkRadius));
    }
    rootY-=.06;
-   ring(trunks,x,rootY,zz,trunkRadius,ground+height*.34-rootY);
+   // Continue the woody stem into the crown so branches remain attached
+   // even when the lower foliage is viewed from the road.
+   const stemTop=ground+height*.58;
+   ring(trunks,x,rootY,zz,trunkRadius,stemTop-rootY);
    // Three overlapping, camera-independent 3D foliage volumes per accepted tree.
    // Their shared trunk/footprint comes from the SAME accepted world oracle.
    crown(x,ground+height*.24,zz,crownRadius,height*.76,field.seed);
@@ -248,7 +250,7 @@ export function buildWorldMesh(options={}){
  const terrainHeight=(x,z)=>{
   const distance=field.roadDistance(x,z);
   const clearance=.08*(1-smooth(clamp((distance-field.width*.5)/Math.max(.5,field.oracle.shoulderWidth),0,1)));
-  return field.height(x,z)-clearance;
+  return field.height(x,z,distance)-clearance;
  };
  for(let z=0;z<=terrainRows;z++)for(let x=0;x<=cols;x++){
   const pz=length*z/terrainRows;
