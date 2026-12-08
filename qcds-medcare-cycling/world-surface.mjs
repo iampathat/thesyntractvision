@@ -17,7 +17,11 @@ export function worldSurface(oracle){
  const density=clamp(finite(oracle.forestDensity,0),0,1);
  const late=sun[1]<.6;
  const roadDry=[.38,.36,.32],roadWet=[.19,.21,.23];
- const road=roadDry.map((v,i)=>v*(1-wet)+roadWet[i]*wet);
+ // Smooth the transition as water fills the surface pores; coarse asphalt
+ // retains its dry appearance longer than smooth pavement.
+ const saturation=wet*wet*(3-2*wet);
+ const film=clamp(saturation+(1-rough)*wet*(1-wet)*.35,0,1);
+ const road=roadDry.map((v,i)=>v*(1-film)+roadWet[i]*film);
  // Rain darkens porous soil and bark more strongly than waxy foliage.
  const terrain=[.29-relief*.0005,.37-relief*.0008,.23].map(v=>v*(1-.24*wet));
  const crowns=[.17+density*.035,.32+density*.08,.17].map(v=>v*(1-.09*wet));
