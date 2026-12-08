@@ -37,6 +37,9 @@ export function worldSurface(oracle){
  // Expose a smoother material response as standing water covers aggregate.
  // Keep a roughness floor so wet pavement never behaves like a perfect mirror.
  const wetRoughness=clamp(rough*(1-.65*film),Math.min(rough,.12),1);
+ // Cloud cover reduces the warm direct-light contribution during rainfall.
+ // Retain the dry sunset palette and the existing night-time fade.
+ const directTint=warmTint.map(v=>1+(v-1)*(1-.55*wet));
  // Rain darkens porous soil and bark more strongly than waxy foliage.
  // Porous ground darkens early in rainfall and approaches saturation gradually.
  const soilMoisture=wet*(2-wet);
@@ -50,7 +53,7 @@ export function worldSurface(oracle){
  const trunks=[.32,.245,.17].map(v=>v*(1-.28*barkMoisture));
  // Apply a subtle shared tint to keep adjacent landscape materials coherent.
  for(const material of [road,terrain,crowns,trunks]){
-  for(let i=0;i<3;i++)material[i]=clamp(material[i]*warmTint[i],0,1);
+  for(let i=0;i<3;i++)material[i]=clamp(material[i]*directTint[i],0,1);
  }
  // Water shares the surrounding landscape's daylight and shadow palette.
  const daylight=clamp((sun[1]+.08)/.65,0,1);
@@ -58,6 +61,6 @@ export function worldSurface(oracle){
  const waterLight=(.62+.38*daylight*(1-.25*wet))*(1-.18*shadow*daylight);
  // At low light, reduce red/green reflection more than blue to suggest cool skylight.
  const waterNightTint=[1-.16*(1-daylight),1-.07*(1-daylight),1];
- const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(warmTint[i]-1)*.5)*waterNightTint[i],0,1));
+ const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(directTint[i]-1)*.5)*waterNightTint[i],0,1));
  return Object.freeze({road,terrain,crowns,trunks,water,sun:[...sun],wetness:wet,roughness:wetRoughness,shadow,late});
 }
