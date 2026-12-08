@@ -54,6 +54,8 @@ export function worldSurface(oracle){
  const daylight=clamp((sun[1]+.08)/.65,0,1);
  // Overcast conditions reduce the contrast of direct sunlight on water.
  const waterLight=(.62+.38*daylight*(1-.25*wet))*(1-.18*shadow);
- const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(warmTint[i]-1)*.5),0,1));
+ // At low light, reduce red/green reflection more than blue to suggest cool skylight.
+ const waterNightTint=[1-.16*(1-daylight),1-.07*(1-daylight),1];
+ const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(warmTint[i]-1)*.5)*waterNightTint[i],0,1));
  return Object.freeze({road,terrain,crowns,trunks,water,sun:[...sun],wetness:wet,roughness:wetRoughness,shadow,late});
 }
