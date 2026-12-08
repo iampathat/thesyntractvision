@@ -90,7 +90,9 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
   if(!(len>1e-5))return;
   const tx=dx/len,ty=dy/len,tz=dz/len;
   const rx=tz,rz=-tx,rl=Math.hypot(rx,rz);
-  const ux=rl>1e-5?rx/rl:1,uy=0,uz=rl>1e-5?rz/rl:0;
+  // Use an exactly perpendicular fallback even for nearly vertical branches.
+  const fallbackLength=Math.hypot(ty,tx);
+  const ux=rl>1e-5?rx/rl:ty/fallbackLength,uy=rl>1e-5?0:-tx/fallbackLength,uz=rl>1e-5?rz/rl:0;
   const vx=ty*uz-tz*uy,vy=tz*ux-tx*uz,vz=tx*uy-ty*ux;
   const sides=8,base=trunks.positions.length/3;
   const taper=.42*radius/len;
