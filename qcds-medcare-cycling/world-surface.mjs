@@ -37,7 +37,10 @@ export function worldSurface(oracle){
  // Porous ground darkens early in rainfall and approaches saturation gradually.
  const soilMoisture=wet*(2-wet);
  const terrain=[.29-relief*.0005,.37-relief*.0008,.23].map(v=>v*(1-.24*soilMoisture));
- const crowns=[.17+density*.035,.32+density*.08,.17].map(v=>v*(1-.09*wet));
+  // Exposed leaf surfaces retain a thin reflective film; the diffuse green
+ // response darkens less than the red and blue channels in wet conditions.
+ const leafFilm=wet*wet*(3-2*wet);
+ const crowns=[.17+density*.035,.32+density*.08,.17].map((v,i)=>v*(1-leafFilm*(i===1?.06:.12)));
  // Bark absorbs rain rapidly while exposed foliage retains more of its colour.
  const barkMoisture=wet*(2-wet);
  const trunks=[.32,.245,.17].map(v=>v*(1-.28*barkMoisture));
