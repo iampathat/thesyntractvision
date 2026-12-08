@@ -22,9 +22,12 @@ export function worldSurface(oracle){
  const saturation=wet*wet*(3-2*wet);
  const film=clamp(saturation+(1-rough)*wet*(1-wet)*.35,0,1);
  const road=roadDry.map((v,i)=>v*(1-film)+roadWet[i]*film);
+ // Expose a smoother material response as standing water covers aggregate.
+ // Keep a roughness floor so wet pavement never behaves like a perfect mirror.
+ const wetRoughness=clamp(rough*(1-.65*film),.12,1);
  // Rain darkens porous soil and bark more strongly than waxy foliage.
  const terrain=[.29-relief*.0005,.37-relief*.0008,.23].map(v=>v*(1-.24*wet));
  const crowns=[.17+density*.035,.32+density*.08,.17].map(v=>v*(1-.09*wet));
  const trunks=[.32,.245,.17].map(v=>v*(1-.28*wet));
- return Object.freeze({road,terrain,crowns,trunks,water:[.12,.32,.4],sun:[...sun],wetness:wet,roughness:rough,shadow,late});
+ return Object.freeze({road,terrain,crowns,trunks,water:[.12,.32,.4],sun:[...sun],wetness:wet,roughness:wetRoughness,shadow,late});
 }
