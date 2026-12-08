@@ -38,7 +38,9 @@ export function worldSurface(oracle){
  const soilMoisture=wet*(2-wet);
  const terrain=[.29-relief*.0005,.37-relief*.0008,.23].map(v=>v*(1-.24*soilMoisture));
  const crowns=[.17+density*.035,.32+density*.08,.17].map(v=>v*(1-.09*wet));
- const trunks=[.32,.245,.17].map(v=>v*(1-.28*wet));
+ // Bark absorbs rain rapidly while exposed foliage retains more of its colour.
+ const barkMoisture=wet*(2-wet);
+ const trunks=[.32,.245,.17].map(v=>v*(1-.28*barkMoisture));
  // Apply a subtle shared tint to keep adjacent landscape materials coherent.
  for(const material of [road,terrain,crowns,trunks]){
   for(let i=0;i<3;i++)material[i]=clamp(material[i]*warmTint[i],0,1);
