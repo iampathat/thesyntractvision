@@ -34,7 +34,9 @@ export function worldSurface(oracle){
  // Keep a roughness floor so wet pavement never behaves like a perfect mirror.
  const wetRoughness=clamp(rough*(1-.65*film),.12,1);
  // Rain darkens porous soil and bark more strongly than waxy foliage.
- const terrain=[.29-relief*.0005,.37-relief*.0008,.23].map(v=>v*(1-.24*wet));
+ // Porous ground darkens early in rainfall and approaches saturation gradually.
+ const soilMoisture=wet*(2-wet);
+ const terrain=[.29-relief*.0005,.37-relief*.0008,.23].map(v=>v*(1-.24*soilMoisture));
  const crowns=[.17+density*.035,.32+density*.08,.17].map(v=>v*(1-.09*wet));
  const trunks=[.32,.245,.17].map(v=>v*(1-.28*wet));
  // Apply a subtle shared tint to keep adjacent landscape materials coherent.
