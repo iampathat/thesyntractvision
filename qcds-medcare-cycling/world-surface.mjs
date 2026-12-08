@@ -41,5 +41,9 @@ export function worldSurface(oracle){
  for(const material of [road,terrain,crowns,trunks]){
   for(let i=0;i<3;i++)material[i]=clamp(material[i]*warmTint[i],0,1);
  }
- return Object.freeze({road,terrain,crowns,trunks,water:[.12,.32,.4],sun:[...sun],wetness:wet,roughness:wetRoughness,shadow,late});
+ // Water shares the surrounding landscape's daylight and shadow palette.
+ const daylight=clamp((sun[1]+.08)/.65,0,1);
+ const waterLight=(.62+.38*daylight)*(1-.18*shadow);
+ const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(warmTint[i]-1)*.5),0,1));
+ return Object.freeze({road,terrain,crowns,trunks,water,sun:[...sun],wetness:wet,roughness:wetRoughness,shadow,late});
 }
