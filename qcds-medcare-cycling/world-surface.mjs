@@ -16,6 +16,10 @@ export function worldSurface(oracle){
  const relief=clamp(finite(oracle.relief,0),0,60);
  const density=clamp(finite(oracle.forestDensity,0),0,1);
  const late=sun[1]<.6;
+ // Low-angle sunlight travels through more atmosphere. Warm the direct
+ // material response gradually without changing the world-space sun vector.
+ const horizonWarmth=1-clamp(sun[1]/.45,0,1);
+ const warmTint=[1+.08*horizonWarmth,1-.025*horizonWarmth,1-.12*horizonWarmth];
  const roadDry=[.38,.36,.32],roadWet=[.19,.21,.23];
  // Coarse aggregate scatters more light than polished pavement. Keep the
  // dry tonal variation subtle so material transitions do not resemble paint.
@@ -33,5 +37,9 @@ export function worldSurface(oracle){
  const terrain=[.29-relief*.0005,.37-relief*.0008,.23].map(v=>v*(1-.24*wet));
  const crowns=[.17+density*.035,.32+density*.08,.17].map(v=>v*(1-.09*wet));
  const trunks=[.32,.245,.17].map(v=>v*(1-.28*wet));
+ // Apply a subtle shared tint to keep adjacent landscape materials coherent.
+ for(const material of [road,terrain,crowns,trunks]){
+  for(let i=0;i<3;i++)material[i]=clamp(material[i]*warmTint[i],0,1);
+ }
  return Object.freeze({road,terrain,crowns,trunks,water:[.12,.32,.4],sun:[...sun],wetness:wet,roughness:wetRoughness,shadow,late});
 }
