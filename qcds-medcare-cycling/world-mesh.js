@@ -106,6 +106,15 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
    const a=base+k,b=base+(k+1)%sides,c=a+sides,d=b+sides;
    trunks.indices.push(a,b,c,b,d,c);
   }
+  // Close the exposed branch tip with a flat normal independent of bark shading.
+  const tip=trunks.positions.length/3;
+  trunks.positions.push(bx,by,bz);trunks.normals.push(tx,ty,tz);
+  for(let k=0;k<sides;k++){
+   const i=(base+sides+k)*3;
+   trunks.positions.push(trunks.positions[i],trunks.positions[i+1],trunks.positions[i+2]);
+   trunks.normals.push(tx,ty,tz);
+  }
+  for(let k=0;k<sides;k++)trunks.indices.push(tip,tip+1+k,tip+1+(k+1)%sides);
  };
  const crown=(cx,cy,cz,radius,height,seed)=>{
   // Five continuous, non-billboard rings: the same world mesh survives any camera pose.
