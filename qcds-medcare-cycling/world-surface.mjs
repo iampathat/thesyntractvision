@@ -18,7 +18,9 @@ export function worldSurface(oracle){
  const late=sun[1]<.6;
  // Low-angle sunlight travels through more atmosphere. Warm the direct
  // material response gradually without changing the world-space sun vector.
- const horizonWarmth=1-clamp(sun[1]/.45,0,1);
+ // Direct warm sunlight fades below the horizon instead of tinting the landscape all night.
+ const twilight=clamp((sun[1]+.18)/.18,0,1);
+ const horizonWarmth=(1-clamp(sun[1]/.45,0,1))*twilight;
  const warmTint=[1+.08*horizonWarmth,1-.025*horizonWarmth,1-.12*horizonWarmth];
  const roadDry=[.38,.36,.32],roadWet=[.19,.21,.23];
  // Coarse aggregate scatters more light than polished pavement. Keep the
