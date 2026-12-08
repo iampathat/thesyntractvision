@@ -219,124 +219,75 @@ jobs:
           mkdir -p _site/qcds-cancer-lab
           cp -a qcds-cancer-lab/. _site/qcds-cancer-lab/
 
+      # Product regression/visual checks belong in the independent Cycling workflow.
+      # Never make the other public products depend on Cycling's release.
       - name: Publish QCDS MedCare Cycling WebAssembly runtime
+        id: cycling_publish
+        continue-on-error: true
         run: |
-          mkdir -p _site/qcds-medcare-cycling
-          cp qcds-medcare-cycling/index.html qcds-medcare-cycling/cycling.js qcds-medcare-cycling/cycling.css qcds-medcare-cycling/leaflet.css qcds-medcare-cycling/LEAFLET_LICENSE.txt qcds-medcare-cycling/core.wasm qcds-medcare-cycling/README_PUBLIC.txt _site/qcds-medcare-cycling/
-          # Ship the browser-side scene modules and their licensed 3D assets.
-          # Do not copy the entire source directory (private/native sources stay excluded).
-          for module in forest-oracles.js glb-tree.js; do
-            test -s "qcds-medcare-cycling/$module"
-            cp "qcds-medcare-cycling/$module" "_site/qcds-medcare-cycling/$module"
+          set -euo pipefail
+          stage="_site/.cycling-staging"
+          mkdir -p "$stage"
+          # Explicit public runtime allowlist; never export native C, tests or tooling.
+          for file in index.html cycling.js cycling.css leaflet.css LEAFLET_LICENSE.txt core.wasm README_PUBLIC.txt \
+            forest-oracles.js glb-tree.js world-oracles.js world-mesh.js qcds-world-webgl.js rider-mesh.js \
+            world-water.js world-surface.mjs camera-rig.mjs forest-layout.mjs world-forest-footprint.mjs; do
+            test -s "qcds-medcare-cycling/$file"
+            cp "qcds-medcare-cycling/$file" "$stage/$file"
           done
           if [ -d qcds-medcare-cycling/assets ]; then
-            cp -a qcds-medcare-cycling/assets _site/qcds-medcare-cycling/assets
+            cp -a qcds-medcare-cycling/assets "$stage/assets"
           fi
-          test -s _site/qcds-medcare-cycling/forest-oracles.js
-          test -s _site/qcds-medcare-cycling/glb-tree.js
-          cp qcds-medcare-cycling/world-oracles.js qcds-medcare-cycling/world-mesh.js qcds-medcare-cycling/qcds-world-webgl.js qcds-medcare-cycling/rider-mesh.js _site/qcds-medcare-cycling/
-          node --test qcds-medcare-cycling/world-oracles.test.mjs qcds-medcare-cycling/world-mesh.test.mjs
-          node --check _site/qcds-medcare-cycling/world-mesh.js
-          node --check _site/qcds-medcare-cycling/qcds-world-webgl.js
-          node --check _site/qcds-medcare-cycling/rider-mesh.js
-          test -s _site/qcds-medcare-cycling/index.html
-          test -s _site/qcds-medcare-cycling/cycling.js
-          test -s _site/qcds-medcare-cycling/cycling.css
-          test -s _site/qcds-medcare-cycling/leaflet.css
-          test -s _site/qcds-medcare-cycling/core.wasm
-          node --check _site/qcds-medcare-cycling/cycling.js
-          python - <<'PYWASM'
-          from pathlib import Path
-          binary = Path('_site/qcds-medcare-cycling/core.wasm').read_bytes()
-          assert binary[:4] == bytes([0,97,115,109]), 'Invalid WASM magic header'
-          assert binary[4:8] == bytes([1,0,0,0]), 'Unsupported WASM version'
-          html = Path('_site/qcds-medcare-cycling/index.html').read_text(encoding='utf-8')
-          assert 'cycling.js' in html and 'cycling.css' in html
-          assert Path('_site/qcds-medcare-cycling/leaflet.css').stat().st_size > 1000
-          assert 'id="savedRoutes"' in html and 'id="savedRides"' in html and 'id="cancelOSM"' in html
-          assert 'id="drawRoute"' in html and 'id="osmProvider"' in html and 'id="finishDraw"' in html
-          assert 'id="worldPlaces"' in html and 'id="routeSuggestions"' in html and 'id="loadElevation"' in html
-          import re
-          release_match = re.search(r'v(\d+\.\d+\.\d+)', html)
-          assert release_match, 'Missing semantic release version in cycling HTML'
-          release = release_match.group(1)
-          assert f'cycling.js?v={release}' in html and f'cycling.css?v={release}' in html, 'Release assets do not match HTML version'
-          assert all(f'id="{id}"' in html for id in ('startFullDemo','openDemoWorld','demoWorldPanel','demoWorldMap','demoStartRace','enableLiveMap','sceneSeason','sceneRoadside','sceneLighting','sceneAtmosphere'))
-          assert all(f'id="{id}"' in html for id in ('graphicsMode','sceneBiome','sceneQuality','sceneInfo','graphicsMessage'))
-          assert all(f'id="{id}"' in html for id in ('autoResistance','loadBias','resLight','resHeavy','resApplied','resTarget','resGrade','resistanceStatus'))
-          assert all(f'id="{id}"' in html for id in ('raceDemo','visualMode','audioMode','raceRadar','raceTicker','raceEvent','raceInfo'))
-          assert 'id="routeType"' in html and 'id="startMap"' in html and 'id="startGPS"' in html and 'id="autoElevation"' in html
-          assert 'id="discoveryCards"' in html and 'data-discovery="near"' in html
-          js = Path('_site/qcds-medcare-cycling/cycling.js').read_text(encoding='utf-8')
-          assert 'QCDS_MedCare_Cycling_v1' in js and 'AbortController' in js
-          assert 'generateConnectedRoutes' in js and 'enrichRouteElevation' in js
-          assert 'alternateReturn' in js and 'api.open-meteo.com/v1/elevation' in js and 'setPlannerStart' in js
-          assert 'SyntractRaceState' in js and 'paintSyntractRace' in js and 'speechSynthesis' in js and 'renderRaceRadar' in js
-          assert 'parseControlResponse' in js and 'activateControl' in js and 'encodeResistance' in js and 'syncAutoResistance' in js
-          assert 'SyntractGraphics3D' in js and 'inferSyntractScene' in js and 'QCDS_SCENE_DOMAIN' in js
-          assert 'SYNTRACT_DEMO_ROUTES' in js and 'paintSyntractDemoMap' in js and 'getSyntractDemoRoute' in js
-          assert 'function pedalPose' in js and 'CRANK_RADIUS' in js and 'syntract-graphics.js' in js
-          assert 'data:image/webp;base64,' in js and 'route?.demo===true' in js
-          assert 'id="pelotonStrip"' in html and 'id="tvExit"' in html and 'id="tvModeHeader"' in html
-          css = Path('_site/qcds-medcare-cycling/cycling.css').read_text(encoding='utf-8')
-          assert 'data:image/webp;base64,' in css and 'scenic-side-right' in css
-          assert 'route?.demo' in js and 'if(!resState.enabled' in js
-          assert 'ensureLiveMap' in js and 'sceneRoadside' in js
-          assert 'webgl2' in js and 'makeRouteVisual' in js
-          assert 'routeViewportMetrics' in js and 'planViewportCoverage' in js and 'renderDiscoveryCatalog' in js
-          assert 'out body geom 900' in js
-          assert 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' not in html
-          assert 'max-height:520px' in Path('_site/qcds-medcare-cycling/cycling.css').read_text(encoding='utf-8')
-          print('QCDS Cycling runtime published, WASM validated, original C source stays private')
-          PYWASM
+          # Only runtime integrity, not UI/geometry assertions or historical version gates.
+          for file in "$stage"/*.js "$stage"/*.mjs; do
+            node --check "$file"
+          done
+          node --input-type=module - <<'JSWASM'
+          import fs from 'node:fs';
+          const bytes = fs.readFileSync('_site/.cycling-staging/core.wasm');
+          const module = new WebAssembly.Module(bytes);
+          const instance = new WebAssembly.Instance(module);
+          if (!Number.isFinite(instance.exports.qcds_chp(150, 80, 0))) {
+            throw new Error('Cycling WASM numeric runtime probe failed');
+          }
+          JSWASM
           python - <<'PYZIP'
+          import re
+          import shutil
           from pathlib import Path
           from zipfile import ZipFile, ZIP_DEFLATED
-          directory = Path('_site/qcds-medcare-cycling')
-          names = ('index.html', 'cycling.js', 'cycling.css', 'leaflet.css', 'LEAFLET_LICENSE.txt', 'core.wasm', 'README_PUBLIC.txt')
+
+          directory = Path('_site/.cycling-staging')
+          files = sorted(p for p in directory.rglob('*') if p.is_file())
           archive = directory / 'QCDS_Cycling_Runtime_v0.3.zip'
           with ZipFile(archive, 'w', compression=ZIP_DEFLATED) as out:
-              for name in names:
-                  out.write(directory / name, arcname=name)
-          assert archive.stat().st_size > 500, 'Empty ZIP archive'
-          import shutil
-          current = directory / 'QCDS_Cycling_Runtime_v0.4.0.zip'
-          shutil.copyfile(archive, current)
-          assert current.stat().st_size == archive.stat().st_size
-          latest = directory / 'QCDS_Cycling_Runtime_v0.4.1.zip'
-          shutil.copyfile(archive, latest)
-          current = directory / 'QCDS_Cycling_Runtime_v0.5.0.zip'
-          shutil.copyfile(archive, current)
-          assert current.stat().st_size > 2000
-          current6 = directory / 'QCDS_Cycling_Runtime_v0.6.0.zip'
-          shutil.copyfile(archive, current6)
-          assert current6.stat().st_size > 2000
-          current7 = directory / 'QCDS_Cycling_Runtime_v0.7.0.zip'
-          shutil.copyfile(archive, current7)
-          assert current7.stat().st_size > 2000
-          current8 = directory / 'QCDS_Cycling_Runtime_v0.8.0.zip'
-          shutil.copyfile(archive, current8)
-          assert current8.stat().st_size > 2000
-          current9 = directory / 'QCDS_Cycling_Runtime_v0.9.0.zip'
-          shutil.copyfile(archive, current9)
-          assert current9.stat().st_size > 2000
-          current10 = directory / 'QCDS_Cycling_Runtime_v1.0.0.zip'
-          shutil.copyfile(archive, current10)
-          assert current10.stat().st_size > 5000
-          current11 = directory / 'QCDS_Cycling_Runtime_v1.1.0.zip'
-          shutil.copyfile(archive, current11)
-          assert current11.stat().st_size > 5000
-          current12 = directory / 'QCDS_Cycling_Runtime_v1.2.0.zip'
-          shutil.copyfile(archive, current12)
-          assert current12.stat().st_size > 15000
-          import re
-          release = re.search(r'v(\d+\.\d+\.\d+)', (directory / 'index.html').read_text(encoding='utf-8')).group(1)
-          release_archive = directory / ('QCDS_Cycling_Runtime_v' + release + '.zip')
-          shutil.copyfile(archive, release_archive)
-          assert release_archive.stat().st_size > 15000
-          assert latest.stat().st_size > 500
-          print('Downloadable public runtime ZIP:', latest, latest.stat().st_size)
+              for path in files:
+                  out.write(path, arcname=path.relative_to(directory))
+          versions = {'0.4.0','0.4.1','0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','1.0.0','1.1.0','1.2.0'}
+          match = re.search(r'v(\d+\.\d+\.\d+)', (directory / 'index.html').read_text(encoding='utf-8'))
+          if match:
+              versions.add(match.group(1))
+          for version in versions:
+              destination = directory / f'QCDS_Cycling_Runtime_v{version}.zip'
+              if destination != archive:
+                  shutil.copyfile(archive, destination)
+          print('Cycling public runtime packaged with browser modules and assets')
           PYZIP
+          mv "$stage" _site/qcds-medcare-cycling
+
+      - name: Isolate Cycling release failure without blocking Pages
+        if: steps.cycling_publish.outcome == 'failure'
+        run: |
+          rm -rf _site/.cycling-staging _site/qcds-medcare-cycling
+          mkdir -p _site/qcds-medcare-cycling
+          cat > _site/qcds-medcare-cycling/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>QCDS MedCare Cycling — temporarily unavailable</title>
+          <main><h1>QCDS MedCare Cycling</h1><p>The current Cycling runtime could not be published. Other Syntract products remain available.</p><p><a href="../">Return to The Syntract Vision</a></p></main></html>
+          HTML
+          echo "::warning title=Cycling release isolated::Cycling runtime failed; publishing other Syntract products with an explicit Cycling availability page."
+          echo '### Cycling runtime unavailable — other products continue' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish CREDEMIA scientific credit workbench
         run: |
