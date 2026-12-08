@@ -34,7 +34,7 @@ export function worldSurface(oracle){
  const road=roadDry.map((v,i)=>v*(1-film)+roadWet[i]*film);
  // Expose a smoother material response as standing water covers aggregate.
  // Keep a roughness floor so wet pavement never behaves like a perfect mirror.
- const wetRoughness=clamp(rough*(1-.65*film),.12,1);
+ const wetRoughness=clamp(rough*(1-.65*film),Math.min(rough,.12),1);
  // Rain darkens porous soil and bark more strongly than waxy foliage.
  // Porous ground darkens early in rainfall and approaches saturation gradually.
  const soilMoisture=wet*(2-wet);
