@@ -17,6 +17,10 @@ export function worldSurface(oracle){
  const density=clamp(finite(oracle.forestDensity,0),0,1);
  const late=sun[1]<.6;
  const roadDry=[.38,.36,.32],roadWet=[.19,.21,.23];
+ // Coarse aggregate scatters more light than polished pavement. Keep the
+ // dry tonal variation subtle so material transitions do not resemble paint.
+ const aggregateTone=.94+.12*rough;
+ for(let i=0;i<roadDry.length;i++)roadDry[i]*=aggregateTone;
  // Smooth the transition as water fills the surface pores; coarse asphalt
  // retains its dry appearance longer than smooth pavement.
  const saturation=wet*wet*(3-2*wet);
