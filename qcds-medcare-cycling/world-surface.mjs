@@ -30,7 +30,9 @@ export function worldSurface(oracle){
  // Smooth the transition as water fills the surface pores; coarse asphalt
  // retains its dry appearance longer than smooth pavement.
  const saturation=wet*wet*(3-2*wet);
- const film=clamp(saturation+(1-rough)*wet*(1-wet)*.35,0,1);
+ // Rough aggregate retains less continuous water film at intermediate wetness.
+ // Preserve identical dry and fully saturated endpoints for every surface.
+ const film=clamp(saturation+(1-2*rough)*wet*(1-wet)*.35,0,1);
  const road=roadDry.map((v,i)=>v*(1-film)+roadWet[i]*film);
  // Expose a smoother material response as standing water covers aggregate.
  // Keep a roughness floor so wet pavement never behaves like a perfect mirror.
