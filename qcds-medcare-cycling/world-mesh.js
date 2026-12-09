@@ -78,6 +78,7 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
  const trunks={positions:[],normals:[],indices:[]},crowns={positions:[],normals:[],indices:[]};
  const instances=[]; // QCDS-accepted world-space tree footprints; shared by all vegetation layers.
  const density=field.oracle.forestDensity;
+ const alpineBiome=field.oracle.relief>=24;
  const layout=forestLayout(field.oracle);
  const spacing=layout.spacing;
  // Forest geometry is forbidden in biomes rejected by the joint world oracle.
@@ -118,10 +119,13 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
   }
   for(let k=0;k<sides;k++)trunks.indices.push(tip,tip+1+k,tip+1+(k+1)%sides);
  };
- const crown=(cx,cy,cz,radius,height,seed)=>{
+ const crown=(cx,cy,cz,radius,height,seed,conifer=false)=>{
   // Five continuous, non-billboard rings: the same world mesh survives any camera pose.
   // Shape variation is deterministic and never changes the shared placement oracle.
-  const sides=14,levels=[0,.12,.28,.47,.65,.82,1],profile=[.46,.76,1,.98,.77,.46,.04];
+  const sides=14;
+  // Layered evergreen whorls rather than the rounded broadleaf silhouette.
+  const levels=conifer?[0,.10,.19,.23,.38,.43,.58,.63,.77,.82,.94,1]:[0,.12,.28,.47,.65,.82,1];
+  const profile=conifer?[.32,1,.56,.83,.43,.64,.31,.44,.19,.28,.07,.012]:[.46,.76,1,.98,.77,.46,.04];
   const base=crowns.positions.length/3;
   const phase=hash(cx*.13,cz*.13,seed)*Math.PI*2;
   for(let layer=0;layer<levels.length;layer++)for(let k=0;k<sides;k++){
@@ -224,9 +228,10 @@ export function buildWorldForest(field,{length=300,halfWidth=110,water=null}={})
    }
    // Three overlapping, camera-independent 3D foliage volumes per accepted tree.
    // Their shared trunk/footprint comes from the SAME accepted world oracle.
-   crown(x,ground+height*.24,zz,crownRadius,height*.76,field.seed);
+   const conifer=alpineBiome||hash(x*.21,zz*.21,field.seed+193)<.58;
+   crown(x,ground+height*.24,zz,crownRadius,height*.76,field.seed,conifer);
    const phase=hash(x*.17,zz*.17,field.seed+71)*Math.PI*2;
-   for(let lobe=0;lobe<2;lobe++){
+   for(let lobe=0;lobe<(conifer?0:2);lobe++){
     const a=phase+lobe*Math.PI;
     // Two tapered 3D branches support the QCDS-selected lateral canopy lobes.
     branch(x,ground+height*.31,zz,
