@@ -3,7 +3,7 @@
  * Explicit classical oracles: unknown provenance is never invented.
  */
 function worldSeedNumber(value){const text=String(value??'qcds-baseline');let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)%1000000+1;}
-const number=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
+const number=(v,f=0)=>v==null||v===''?f:Number.isFinite(Number(v))?Number(v):f;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function evaluateWorldOracles({scene={},route=null,routeGeometry=false,quality='high',snapshot=null,time=0}={}){
  const st=scene.state||{},q=['low','medium','high','ultra'].indexOf(quality);
