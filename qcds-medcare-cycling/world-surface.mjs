@@ -22,7 +22,9 @@ export function worldSurface(oracle){
  // material response gradually without changing the world-space sun vector.
  // Direct warm sunlight fades below the horizon instead of tinting the landscape all night.
  const twilight=clamp((sun[1]+.18)/.18,0,1);
- const horizonWarmth=(1-clamp(sun[1]/.45,0,1))*twilight;
+ // Smooth the twilight fade to avoid a visible slope change at the horizon.
+ const twilightFade=twilight*twilight*(3-2*twilight);
+ const horizonWarmth=(1-clamp(sun[1]/.45,0,1))*twilightFade;
  const warmTint=[1+.08*horizonWarmth,1-.025*horizonWarmth,1-.12*horizonWarmth];
  const roadDry=[.38,.36,.32],roadWet=[.19,.21,.23];
  // Coarse aggregate scatters more light than polished pavement. Keep the
