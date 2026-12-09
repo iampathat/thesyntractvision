@@ -176,7 +176,7 @@ button?.addEventListener('click',()=>{
   const candidate=renderer||new QcdsWorldWebGL(canvas);
   const biome=document.getElementById('sceneBiome')?.value||'alpine';
   const lighting=document.getElementById('sceneLighting')?.value||'day';
-  candidate.rebuild({scene:{biome,state:{lighting}},route:{demo:true},quality:'high'});
+  candidate.rebuild({scene:{biome,state:{lighting,atmosphere:document.getElementById('sceneAtmosphere')?.value||''}},route:{demo:true},quality:'high'});
   if(!candidate.field?.oracle||!Array.isArray(candidate.meshes)||candidate.meshes.length===0)
    throw Error('QCDS renderer rebuild completed without a live world mesh inventory');
   renderer=candidate;
