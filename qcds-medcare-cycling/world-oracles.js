@@ -78,7 +78,8 @@ export function selectWorldConfiguration(input={}){
  const densities=st.vegetation==='sparse'?[.2,.35]:st.vegetation==='dense'?[.75,.8,.85,.9,1]:[.5,.65,.7,.85];
  const wetnessLevels=wet?[.65,1]:[0];
  const night=base.light==='night';
- const sun=night?[.25,.18,-.95]:late?[.78,.3,-.54]:[-.35,.86,-.43];
+ // Night has no above-horizon direct sun; retain ambient light in the renderer.
+ const sun=night?[.25,-.18,-.95]:late?[.78,.3,-.54]:[-.35,.86,-.43];
  const sunLength=Math.hypot(...sun);
  for(const relief of reliefs)for(const shoulder of shoulderWidths)for(const haze of hazeLevels)for(const density of densities)for(const roadWetness of wetnessLevels){
   const forestDensity=supportsForest?density:0;
