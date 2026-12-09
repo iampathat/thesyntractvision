@@ -70,7 +70,8 @@ export function worldSurface(oracle){
  // as the sun crosses the horizon, without introducing camera-dependent state.
  const skyBlend=daylight*daylight*(3-2*daylight);
  // Overcast conditions reduce direct sunlight; solar shadows fade at night.
- const waterLight=(.62+.38*daylight*(1-.25*wet))*(1-.18*surfaceShadow*daylight);
+ // Use the same eased daylight envelope for reflected intensity and colour.
+ const waterLight=(.62+.38*skyBlend*(1-.25*wet))*(1-.18*surfaceShadow*skyBlend);
  // At low light, reduce red/green reflection more than blue to suggest cool skylight.
  const waterNightTint=[1-.16*(1-skyBlend),1-.07*(1-skyBlend),1];
  const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(directTint[i]-1)*.5)*waterNightTint[i],0,1));
