@@ -20,7 +20,7 @@ export function evaluateWorldOracles({scene={},route=null,routeGeometry=false,qu
  const speedKmh=clamp(number(snapshot?.player?.speedKmh),0,150);
  const watts=clamp(number(snapshot?.player?.watts),0,3000);
  const grade=clamp(number(snapshot?.player?.grade??st.grade),-35,35);
- const forest=['forest','alpine','countryside'].includes(biome);
+ const forest=/^(forest|alpine|mountain|countryside|woodland)$/.test(biome);
  const decisions=[
   {id:'QC-WORLD-ROAD',met:routeGeometry,reason:'Road curvature follows available route coordinates'},
   {id:'QC-WORLD-PROVENANCE',met:real&&routeGeometry,reason:'Only sourced coordinates are treated as real route geometry'},
@@ -63,7 +63,7 @@ export function selectWorldConfiguration(input={}){
  const requestedBiome=String(scene.biome||'countryside').toLowerCase();
  const biome=requestedBiome==='auto'?(input.route?.demo===true?'forest':'countryside'):requestedBiome;
  const alpine=/alpine|mountain/.test(biome);
- const supportsForest=/alpine|mountain|forest|countryside|woodland/.test(biome);
+ const supportsForest=/^(forest|alpine|mountain|countryside|woodland)$/.test(biome);
  const weather=String(st.weather||'').toLowerCase();
  const wet=/rain|sleet|drizzle|thunderstorm|regn|duggregn|åska/.test(weather)&&!/blizzard|snowstorm|snöstorm/.test(weather);
  const snow=/snow|blizzard|winter|snö/.test(weather)||/winter|snow/.test(String(st.season||'').toLowerCase());
