@@ -13,6 +13,8 @@ export function worldSurface(oracle){
  const wet=clamp(finite(oracle.roadWetness,0),0,1);
  const rough=clamp(finite(oracle.surfaceRoughness,.83),0,1);
  const shadow=clamp(finite(oracle.shadowStrength,0),0,1);
+ // Diffuse overcast light softens solar shadows across all surface materials.
+ const surfaceShadow=shadow*(1-.45*wet);
  const relief=clamp(finite(oracle.relief,0),0,60);
  const density=clamp(finite(oracle.forestDensity,0),0,1);
  const late=sun[1]<.6;
@@ -59,9 +61,9 @@ export function worldSurface(oracle){
  // Water shares the surrounding landscape's daylight and shadow palette.
  const daylight=clamp((sun[1]+.08)/.65,0,1);
  // Overcast conditions reduce direct sunlight; solar shadows fade at night.
- const waterLight=(.62+.38*daylight*(1-.25*wet))*(1-.18*shadow*daylight);
+ const waterLight=(.62+.38*daylight*(1-.25*wet))*(1-.18*surfaceShadow*daylight);
  // At low light, reduce red/green reflection more than blue to suggest cool skylight.
  const waterNightTint=[1-.16*(1-daylight),1-.07*(1-daylight),1];
  const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(directTint[i]-1)*.5)*waterNightTint[i],0,1));
- return Object.freeze({road,terrain,crowns,trunks,water,sun:[...sun],wetness:wet,roughness:wetRoughness,shadow,late});
+ return Object.freeze({road,terrain,crowns,trunks,water,sun:[...sun],wetness:wet,roughness:wetRoughness,shadow:surfaceShadow,late});
 }
