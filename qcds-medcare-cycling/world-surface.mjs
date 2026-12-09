@@ -36,7 +36,8 @@ export function worldSurface(oracle){
  const road=roadDry.map((v,i)=>v*(1-film)+roadWet[i]*film);
  // Expose a smoother material response as standing water covers aggregate.
  // Keep a roughness floor so wet pavement never behaves like a perfect mirror.
- const wetRoughness=clamp(rough*(1-.65*film),Math.min(rough,.12),1);
+ // Blend toward a wet roughness floor without increasing already smooth surfaces.
+ const wetRoughness=rough+(Math.min(rough,Math.max(.12,rough*.35))-rough)*film;
  // Cloud cover reduces the warm direct-light contribution during rainfall.
  // Retain the dry sunset palette and the existing night-time fade.
  const directTint=warmTint.map(v=>1+(v-1)*(1-.55*wet));
