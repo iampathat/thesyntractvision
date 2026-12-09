@@ -33,7 +33,8 @@ export function evaluateWorldOracles({scene={},route=null,routeGeometry=false,qu
   {id:'QC-WORLD-WATER',met:demo&&/alpine/i.test(String(route?.id||'')),reason:'Water is synthetic unless geographic evidence is available'}
  ];
  const stride=(level===3?18:level===2?23:level===1?35:55)*(vegetation==='dense'?.65:vegetation==='sparse'?1.65:1);
- const range=foggy?165:[135,205,300,380][level];
+ const qualityRange=[135,205,300,380][level];
+ const range=foggy?Math.min(165,qualityRange):qualityRange;
  return Object.freeze({
   geometryQuality:['low','medium','high','ultra'][level],
   routeGeometry:!!routeGeometry,sourceReal:real,renderingIsSynthetic:!real||!routeGeometry,
