@@ -14,7 +14,7 @@ export function worldSurface(oracle){
  const rough=clamp(finite(oracle.surfaceRoughness,.83),0,1);
  const shadow=clamp(finite(oracle.shadowStrength,0),0,1);
  // Diffuse overcast light softens solar shadows across all surface materials.
- const surfaceShadow=shadow*(1-.45*wet);
+ const surfaceShadow=shadow*(1-.45*wet)*clamp((sun[1]+.08)/.18,0,1);
  const relief=clamp(finite(oracle.relief,0),0,60);
  const density=clamp(finite(oracle.forestDensity,0),0,1);
  const late=sun[1]<.6;
