@@ -62,10 +62,13 @@ export function worldSurface(oracle){
  }
  // Water shares the surrounding landscape's daylight and shadow palette.
  const daylight=clamp((sun[1]+.08)/.65,0,1);
+ // Fresnel-like sky colour at low sun angles: keep the water palette continuous
+ // as the sun crosses the horizon, without introducing camera-dependent state.
+ const skyBlend=daylight*daylight*(3-2*daylight);
  // Overcast conditions reduce direct sunlight; solar shadows fade at night.
  const waterLight=(.62+.38*daylight*(1-.25*wet))*(1-.18*surfaceShadow*daylight);
  // At low light, reduce red/green reflection more than blue to suggest cool skylight.
- const waterNightTint=[1-.16*(1-daylight),1-.07*(1-daylight),1];
+ const waterNightTint=[1-.16*(1-skyBlend),1-.07*(1-skyBlend),1];
  const water=[.12,.32,.4].map((v,i)=>clamp(v*waterLight*(1+(directTint[i]-1)*.5)*waterNightTint[i],0,1));
  return Object.freeze({road,terrain,crowns,trunks,water,sun:[...sun],wetness:wet,roughness:wetRoughness,shadow:surfaceShadow,late});
 }
