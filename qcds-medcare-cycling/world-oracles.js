@@ -15,7 +15,7 @@ export function evaluateWorldOracles({scene={},route=null,routeGeometry=false,qu
  const vegetation=String(st.vegetation||'medium');
  const surface=String(st.surface||'unknown');
  const light=String(st.lighting||'day');
- const foggy=st.atmosphere==='hazy'||/fog|mist/i.test(String(st.weather||''));
+ const foggy=/hazy|fog|mist|dimma|disig/i.test(String(st.atmosphere||''))||/fog|mist|dimma|disig/i.test(String(st.weather||''));
  const progressKm=clamp(number(snapshot?.player?.km),0,1e6);
  const speedKmh=clamp(number(snapshot?.player?.speedKmh),0,150);
  const watts=clamp(number(snapshot?.player?.watts),0,3000);
