@@ -232,7 +232,7 @@ function engineStatus(){return status;}
 async function initEngine(){
  try {
   if(!('WebAssembly' in globalThis))throw Error('WebAssembly saknas');
-  const response=await fetch(new URL('./core.wasm',location.href));
+  const response=await fetch(new URL('./core.wasm?v=83448306757d',import.meta.url),{cache:'no-cache'});
   if(!response.ok)throw Error('WASM HTTP '+response.status);
   const bytes=await response.arrayBuffer();
   const instance=await WebAssembly.instantiate(bytes,{});
