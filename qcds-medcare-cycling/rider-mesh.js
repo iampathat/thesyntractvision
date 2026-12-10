@@ -5,6 +5,16 @@
 const PI=Math.PI;
 function builder(){const p=[],n=[],idx=[];return {p,n,idx,
  tube(a,b,r=0.035,sides=9){const axis=b.map((v,i)=>v-a[i]),length=Math.hypot(...axis);if(length<1e-5)return;const t=axis.map(v=>v/length),helper=Math.abs(t[1])<.9?[0,1,0]:[1,0,0];let u=[t[1]*helper[2]-t[2]*helper[1],t[2]*helper[0]-t[0]*helper[2],t[0]*helper[1]-t[1]*helper[0]];let m=Math.hypot(...u);u=u.map(v=>v/m);const v=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]];const base=p.length/3;for(const end of [a,b])for(let k=0;k<sides;k++){const angle=2*PI*k/sides,normal=u.map((x,i)=>x*Math.cos(angle)+v[i]*Math.sin(angle));p.push(...end.map((x,i)=>x+r*normal[i]));n.push(...normal);}for(let k=0;k<sides;k++){const j=(k+1)%sides;idx.push(base+k,base+j,base+sides+k,base+j,base+sides+j,base+sides+k);}},
+ ellipsoid(center,radii,transform,tilt=0){const base=p.length/3,rows=12,cols=18;
+ for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
+ const a=PI*j/rows,b=2*PI*k/cols,unit=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];
+ const local=unit.map((v,i)=>v*radii[i]),normal=unit.map((v,i)=>v/radii[i]);
+ const rotate=v=>[v[0],v[1]*Math.cos(tilt)-v[2]*Math.sin(tilt),v[1]*Math.sin(tilt)+v[2]*Math.cos(tilt)];
+ const q=rotate(local),nn=rotate(normal),origin=transform(...center),end=transform(...center.map((v,i)=>v+nn[i])),m=Math.hypot(...end.map((v,i)=>v-origin[i]))||1;
+ p.push(...transform(...center.map((v,i)=>v+q[i])));n.push(...end.map((v,i)=>(v-origin[i])/m));
+ }
+ for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=base+j*(cols+1)+k,c=a+cols+1;idx.push(a,c,a+1,a+1,c,c+1);}
+ },
  finish(){return {positions:new Float32Array(p),normals:new Float32Array(n),indices:new Uint32Array(idx)};}};}
 function segment(b,a,c,r){b.tube(a,c,r);}
 export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}={}){
@@ -34,7 +44,11 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
   segment(b,P(side*.21,.98,1.13),P(side*.21,.91,1.04),.019);
  }
  const pelvis=P(0,1.15,.34),shoulders=P(0,1.43,.66),head=P(0,1.65,.74);
- segment(b,pelvis,shoulders,.115);segment(b,shoulders,head,.065);
+ // Rounded anatomical volumes follow the rider's forward racing posture.
+ b.ellipsoid([0,1.15,.35],[.155,.115,.13],P);
+ b.ellipsoid([0,1.30,.50],[.185,.235,.115],P,.79);
+ b.ellipsoid([0,1.43,.65],[.19,.095,.105],P,.55);
+ segment(b,shoulders,head,.055);
  // Each leg is a two-bone IK chain, constrained by moving pedal and hip.
  for(const side of [-1,1]){
   const hip=P(side*.12,1.13,.35);
@@ -45,11 +59,16 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
   const thigh=.43,along=d/2,bend=Math.sqrt(Math.max(0,thigh*thigh-along*along));
   const knee=P(side*.15,1.13+dy/d*along+dz/d*bend,.35+dz/d*along-dy/d*bend);
   segment(b,hip,knee,.075);segment(b,knee,pedal,.056);
-  segment(b,pedal,P(side*.18,pedal[1]-.025,pedal[2]+.13),.045);
+  const aKnee=[side*.15,1.13+dy/d*along+dz/d*bend,.35+dz/d*along-dy/d*bend];
+  b.ellipsoid(aKnee,[.074,.074,.074],P);
+  segment(b,pedal,P(side*.18,py-.025,pz+.13),.045);
   const shoulder=P(side*.16,1.43,.66),elbow=P(side*.19,1.17,.78),hand=P(side*.21,1.04,1.00);
   segment(b,shoulder,elbow,.062);segment(b,elbow,hand,.048);
   segment(b,P(side*.19,1.04,.97),P(side*.19,1.04,1.08),.03);
  }
- segment(b,P(-.13,1.65,.74),P(.13,1.65,.74),.12);
+ // Rounded head, helmet shell and projecting visor instead of a transverse cylinder.
+ b.ellipsoid([0,1.61,.76],[.092,.125,.105],P,.12);
+ b.ellipsoid([0,1.69,.75],[.112,.078,.143],P,.12);
+ b.ellipsoid([0,1.655,.855],[.106,.018,.065],P,-.10);
  return b.finish();
 }
