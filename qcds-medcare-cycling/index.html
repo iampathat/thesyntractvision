@@ -167,9 +167,9 @@ const button=document.getElementById('qcdsWorldToggle');
 const canvas=document.getElementById('qcdsWorldCanvas');
 let renderer=null;
 let animationFrame=0;
-const animate=()=>{if(canvas.hidden){animationFrame=0;return;}renderer?.setRide(window.__qcdsRideSnapshot);renderer?.render();animationFrame=requestAnimationFrame(animate);};
-button?.addEventListener('click',()=>{
- if(!canvas.hidden){canvas.hidden=true;cancelAnimationFrame(animationFrame);animationFrame=0;button.setAttribute('aria-pressed','false');button.textContent='QCDS TERRÄNG 3D';return;}
+const animate=()=>{if(canvas.hidden){animationFrame=0;return;}if(canvas.clientWidth>0&&canvas.clientHeight>0){renderer?.setRide(window.__qcdsRideSnapshot);renderer?.render();}animationFrame=requestAnimationFrame(animate);};
+function toggleWorld(){
+ if(!canvas.hidden){canvas.hidden=true;cancelAnimationFrame(animationFrame);animationFrame=0;button.setAttribute('aria-pressed','false');button.textContent='QCDS WORLD FABRIC 3D';return;}
  try{
   // Publish the renderer only after its QCDS field and GPU meshes exist.
   // A failed first rebuild must never leave a partially initialized global.
@@ -184,7 +184,7 @@ button?.addEventListener('click',()=>{
   window.__qcdsWorldInitError=null;
   canvas.hidden=false;
   if(!animationFrame)animationFrame=requestAnimationFrame(animate);
-  button.setAttribute('aria-pressed','true');button.textContent='STÄNG QCDS TERRÄNG';
+  button.setAttribute('aria-pressed','true');button.textContent='VÄLJ 2,5D RESERVVY';
  }catch(error){
   canvas.hidden=true;
   cancelAnimationFrame(animationFrame);animationFrame=0;
@@ -195,7 +195,12 @@ button?.addEventListener('click',()=>{
   button.setAttribute('aria-pressed','false');
   button.textContent='WEBGL-FEL – FÖRSÖK IGEN';
  }
-});
+}
+button?.addEventListener('click',()=>{const mode=document.getElementById('graphicsMode');if(mode){mode.value=canvas.hidden?'webgl':'canvas';mode.dispatchEvent(new Event('change'));}else toggleWorld();});
+const mode=document.getElementById('graphicsMode');
+function syncWorld(){const wanted=mode?.value==='webgl';if(wanted===canvas.hidden)toggleWorld();}
+mode?.addEventListener('change',syncWorld);
+requestAnimationFrame(syncWorld);
 window.addEventListener('resize',()=>{if(renderer&&!canvas.hidden)renderer.render();});
 for(const id of ['sceneBiome','sceneLighting','sceneAtmosphere']){
  document.getElementById(id)?.addEventListener('change',()=>{
