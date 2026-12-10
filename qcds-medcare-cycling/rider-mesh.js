@@ -27,6 +27,8 @@ function builder(){const p=[],n=[],idx=[],groups=[];return {p,n,idx,
  },
  finish(){return {positions:new Float32Array(p),normals:new Float32Array(n),indices:new Uint32Array(idx),groups:groups.map((g,i)=>({...g,count:(groups[i+1]?.start??idx.length)-g.start}))};}};}
 function segment(b,a,c,r){b.tube(a,c,r);}
+// Tapered anatomical volumes aligned with the actual articulated bone.
+function limb(b,a,c,width,depth){const center=a.map((v,i)=>(v+c[i])/2),d=c.map((v,i)=>v-a[i]),len=Math.hypot(...d);if(len<1e-5)return;const y=d.map(v=>v/len),h=Math.abs(y[0])<.9?[1,0,0]:[0,0,1],dot=h.reduce((v,k,i)=>v+k*y[i],0),x=h.map((v,i)=>v-dot*y[i]),m=Math.hypot(...x);for(let i=0;i<3;i++)x[i]/=m;const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];b.ellipsoid([0,0,0],[width,len*.60,depth],(u,v,w)=>center.map((q,i)=>q+x[i]*u+y[i]*v+z[i]*w));}
 export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}={}){
  const b=builder(),phase=time*Math.max(0,cadence)/60*2*PI+offset;
  const P=(x,y,z)=>[x*Math.cos(lean)+y*Math.sin(lean),roadHeight+y*Math.cos(lean)-x*Math.sin(lean),z];
@@ -87,9 +89,9 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
   const thigh=.43,along=d/2,bend=Math.sqrt(Math.max(0,thigh*thigh-along*along));
   const knee=P(side*.15,1.13+dy/d*along+dz/d*bend,.35+dz/d*along-dy/d*bend);
   b.material('shorts');
-  segment(b,hip,hip.map((v,i)=>v+(knee[i]-v)*.68),.075);
+  limb(b,hip,hip.map((v,i)=>v+(knee[i]-v)*.68),.086,.092);
   b.material('skin');
-  segment(b,hip.map((v,i)=>v+(knee[i]-v)*.68),knee,.068);segment(b,knee,pedal,.056);
+  limb(b,hip.map((v,i)=>v+(knee[i]-v)*.68),knee,.069,.073);limb(b,knee,pedal,.052,.065);
   const aKnee=[side*.15,1.13+dy/d*along+dz/d*bend,.35+dz/d*along-dy/d*bend];
   b.ellipsoid(aKnee,[.074,.074,.074],P);
   b.material('rubber');
@@ -97,9 +99,9 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
   const shoulder=P(side*.16,1.43,.66),elbow=P(side*.19,1.17,.78),hand=P(side*.21,1.04,1.00);
   b.material('jersey');
   const sleeve=shoulder.map((v,i)=>v+(elbow[i]-v)*.40);
-  segment(b,shoulder,sleeve,.065);
+  limb(b,shoulder,sleeve,.071,.075);
   b.material('skin');
-  segment(b,sleeve,elbow,.057);segment(b,elbow,hand,.048);
+  limb(b,sleeve,elbow,.052,.058);limb(b,elbow,hand,.041,.048);
   b.material('rubber');
   segment(b,P(side*.19,1.04,.97),P(side*.19,1.04,1.08),.03);
  }
