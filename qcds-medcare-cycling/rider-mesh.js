@@ -6,6 +6,15 @@ const PI=Math.PI;
 function builder(){const p=[],n=[],idx=[],groups=[];return {p,n,idx,
  material(name){groups.push({name,start:idx.length});},
  tube(a,b,r=0.035,sides=9){const axis=b.map((v,i)=>v-a[i]),length=Math.hypot(...axis);if(length<1e-5)return;const t=axis.map(v=>v/length),helper=Math.abs(t[1])<.9?[0,1,0]:[1,0,0];let u=[t[1]*helper[2]-t[2]*helper[1],t[2]*helper[0]-t[0]*helper[2],t[0]*helper[1]-t[1]*helper[0]];let m=Math.hypot(...u);u=u.map(v=>v/m);const v=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]];const base=p.length/3;for(const end of [a,b])for(let k=0;k<sides;k++){const angle=2*PI*k/sides,normal=u.map((x,i)=>x*Math.cos(angle)+v[i]*Math.sin(angle));p.push(...end.map((x,i)=>x+r*normal[i]));n.push(...normal);}for(let k=0;k<sides;k++){const j=(k+1)%sides;idx.push(base+k,base+j,base+sides+k,base+j,base+sides+j,base+sides+k);}},
+ torus(center,radius,tread,transform){const base=p.length/3,major=64,minor=12;
+ for(let j=0;j<=major;j++)for(let k=0;k<=minor;k++){
+ const a=2*PI*j/major,t=2*PI*k/minor,normal=[Math.sin(t),Math.cos(t)*Math.cos(a),Math.cos(t)*Math.sin(a)];
+ const q=[center[0]+tread*normal[0],center[1]+radius*Math.cos(a)+tread*normal[1],center[2]+radius*Math.sin(a)+tread*normal[2]];
+ const origin=transform(...q),end=transform(...q.map((v,i)=>v+normal[i]));
+ p.push(...origin);n.push(...end.map((v,i)=>v-origin[i]));
+ }
+ for(let j=0;j<major;j++)for(let k=0;k<minor;k++){const a=base+j*(minor+1)+k,c=a+minor+1;idx.push(a,a+1,c,a+1,c+1,c);}
+ },
  ellipsoid(center,radii,transform,tilt=0){const base=p.length/3,rows=12,cols=18;
  for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
  const a=PI*j/rows,b=2*PI*k/cols,unit=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];
@@ -23,13 +32,12 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
  const P=(x,y,z)=>[x*Math.cos(lean)+y*Math.sin(lean),roadHeight+y*Math.cos(lean)-x*Math.sin(lean),z];
  const backZ=0,frontZ=1.06,wheelY=.375,wheelR=.35;
  b.material('rubber');
- for(const z of [backZ,frontZ])for(let k=0;k<32;k++){
-  const a=2*PI*k/32,c=2*PI*(k+1)/32;
-  segment(b,P(-.02,wheelY+wheelR*Math.cos(a),z+wheelR*Math.sin(a)),P(-.02,wheelY+wheelR*Math.cos(c),z+wheelR*Math.sin(c)),.025);
- }
+ // Continuous toroidal tires: shared vertices and smooth radial normals, no segmented tube joints.
+ for(const z of [backZ,frontZ])b.torus([0,wheelY,z],wheelR,.025,P);
  // Hub, radial spokes and a distinct inner rim make the wheels readable in perspective.
  b.material('metal');
  for(const z of [backZ,frontZ]){
+  b.torus([0,wheelY,z],.319,.012,P);
   segment(b,P(-.065,wheelY,z),P(.065,wheelY,z),.035);
   for(let k=0;k<16;k++){
    const a=k*2*PI/16;
