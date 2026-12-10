@@ -3070,6 +3070,7 @@ function raceDraw(timestamp){
  const st=latestExperience;
  rideAudio.update(st?.speedKmh||0,S.telemetry?.cadence||0,S.liveWatts,S.running, S.route?.surface||'asphalt', gradeAtProgress(),activeSceneResult());
  const drawState={...st,cadence:Number(S.telemetry?.cadence||82),player:{...st.player,km:st.player.km+st.speedKmh*extra},others:st.others.map(b=>({...b,km:b.km+(b.speedKmh||20)*extra}))};
+ window.__qcdsRideSnapshot=drawState;
  refreshPresentation();const visual=activeSceneResult();const photoOn=S.route?.demo===true&&(cinematicPreference==='photolive'||!sceneRenderer)&&visual.biome==='alpine';
  photoCanvas.hidden=!photoOn;
  const scenic=photoOn?'none':activeGraphics==='webgl'&&S.route?.demo===true&&visual.biome==='alpine'&&visual.state.season!=='winter'?'alpine':'none';if($('cinematicArena').dataset.scenic!==scenic)$('cinematicArena').dataset.scenic=scenic;
