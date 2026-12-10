@@ -48,6 +48,13 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
   segment(b,P(side*.21,1.04,1.0),P(side*.21,.98,1.13),.019);
   segment(b,P(side*.21,.98,1.13),P(side*.21,.91,1.04),.019);
  }
+ // Paired fork blades and rear stays connect the hubs on both sides.
+ b.material('frame');
+ for(const side of [-1,1]){
+  segment(b,P(side*.055,wheelY,frontZ),P(side*.035,.91,.92),.019);
+  segment(b,P(side*.055,wheelY,backZ),P(side*.07,.48,.48),.018);
+  segment(b,P(side*.055,wheelY,backZ),P(0,.92,.38),.017);
+ }
  const pelvis=P(0,1.15,.34),shoulders=P(0,1.43,.66),head=P(0,1.65,.74);
  // Rounded anatomical volumes follow the rider's forward racing posture.
  b.material('shorts');
@@ -61,6 +68,11 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
  for(const side of [-1,1]){
   const hip=P(side*.12,1.13,.35);
   const pedal=P(side*.18,.48+.17*Math.sin(phase+side*PI/2),.48+.17*Math.cos(phase+side*PI/2));
+  // Crank arms and pedal platforms move with the same phase as the articulated feet.
+  b.material('metal');
+  segment(b,crank,P(side*.18,.48,.48),.019);
+  segment(b,P(side*.18,.48,.48),pedal,.018);
+  segment(b,P(side*.18-.055,.48+.17*Math.sin(phase+side*PI/2),.48+.17*Math.cos(phase+side*PI/2)),P(side*.18+.055,.48+.17*Math.sin(phase+side*PI/2),.48+.17*Math.cos(phase+side*PI/2)),.016);
   // Solve the sagittal two-link leg against the actual pedal, preserving limb lengths.
   const a=phase+side*PI/2,py=.48+.17*Math.sin(a),pz=.48+.17*Math.cos(a);
   const dy=py-1.13,dz=pz-.35,d=Math.hypot(dy,dz)||.001;
