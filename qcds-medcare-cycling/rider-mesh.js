@@ -9,22 +9,41 @@ function builder(){const p=[],n=[],idx=[];return {p,n,idx,
 function segment(b,a,c,r){b.tube(a,c,r);}
 export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}={}){
  const b=builder(),phase=time*Math.max(0,cadence)/60*2*PI+offset;
- const X=x=>x+lean*.25,Y=y=>y+roadHeight;
- const P=(x,y,z)=>[X(x),Y(y),z];
- const backZ=0,frontZ=1.06,wheelY=.36,wheelR=.35;
+ const P=(x,y,z)=>[x*Math.cos(lean)+y*Math.sin(lean),roadHeight+y*Math.cos(lean)-x*Math.sin(lean),z];
+ const backZ=0,frontZ=1.06,wheelY=.375,wheelR=.35;
  for(const z of [backZ,frontZ])for(let k=0;k<32;k++){
   const a=2*PI*k/32,c=2*PI*(k+1)/32;
   segment(b,P(-.02,wheelY+wheelR*Math.cos(a),z+wheelR*Math.sin(a)),P(-.02,wheelY+wheelR*Math.cos(c),z+wheelR*Math.sin(c)),.025);
  }
+ // Hub, radial spokes and a distinct inner rim make the wheels readable in perspective.
+ for(const z of [backZ,frontZ]){
+  segment(b,P(-.065,wheelY,z),P(.065,wheelY,z),.035);
+  for(let k=0;k<16;k++){
+   const a=k*2*PI/16;
+   segment(b,P(k%2?.045:-.045,wheelY,z),P(0,wheelY+.325*Math.cos(a),z+.325*Math.sin(a)),.0045);
+  }
+ }
  const crank=P(0,.48,.48),seat=P(0,.99,.38),steer=P(0,.95,.9),front=P(0,wheelY,frontZ),rear=P(0,wheelY,backZ);
  for(const [a,c,r] of [[rear,crank,.035],[crank,seat,.035],[seat,rear,.035],[seat,steer,.032],[crank,steer,.032],[steer,front,.034]])segment(b,a,c,r);
+ // Saddle and drop handlebar are actual connected bicycle components.
+ segment(b,P(0,.99,.27),P(0,.99,.49),.047);
+ segment(b,P(0,.95,.9),P(0,1.04,1.0),.022);
+ segment(b,P(-.21,1.04,1.0),P(.21,1.04,1.0),.019);
+ for(const side of [-1,1]){
+  segment(b,P(side*.21,1.04,1.0),P(side*.21,.98,1.13),.019);
+  segment(b,P(side*.21,.98,1.13),P(side*.21,.91,1.04),.019);
+ }
  const pelvis=P(0,1.15,.34),shoulders=P(0,1.43,.66),head=P(0,1.65,.74);
  segment(b,pelvis,shoulders,.115);segment(b,shoulders,head,.065);
  // Each leg is a two-bone IK chain, constrained by moving pedal and hip.
  for(const side of [-1,1]){
   const hip=P(side*.12,1.13,.35);
   const pedal=P(side*.18,.48+.17*Math.sin(phase+side*PI/2),.48+.17*Math.cos(phase+side*PI/2));
-  const knee=P(side*.16,.84+.08*Math.sin(phase+side*PI/2),.49+.17*Math.cos(phase+side*PI/2));
+  // Solve the sagittal two-link leg against the actual pedal, preserving limb lengths.
+  const a=phase+side*PI/2,py=.48+.17*Math.sin(a),pz=.48+.17*Math.cos(a);
+  const dy=py-1.13,dz=pz-.35,d=Math.hypot(dy,dz)||.001;
+  const thigh=.43,along=d/2,bend=Math.sqrt(Math.max(0,thigh*thigh-along*along));
+  const knee=P(side*.15,1.13+dy/d*along+dz/d*bend,.35+dz/d*along-dy/d*bend);
   segment(b,hip,knee,.075);segment(b,knee,pedal,.056);
   segment(b,pedal,P(side*.18,pedal[1]-.025,pedal[2]+.13),.045);
   const shoulder=P(side*.16,1.43,.66),elbow=P(side*.19,1.17,.78),hand=P(side*.21,1.04,1.00);
