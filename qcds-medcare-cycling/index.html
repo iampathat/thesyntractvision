@@ -160,14 +160,14 @@
  setTimeout(()=>{if(!window.__cyclingReady){report('Appens JavaScript slutförde inte uppstarten; knapparna kan sakna händelsehanterare. Kontrollera felraden ovan.');}},8000);
 })();
 </script>
-<script type="module" src="cycling.js?v=2.4.5"></script>
+<script type="module" src="cycling.js?v=2.4.6"></script>
 <script type="module">
-import {QcdsWorldWebGL} from './qcds-world-webgl.js';
+import {QcdsWorldWebGL} from './qcds-world-webgl.js?v=2.4.6';
 const button=document.getElementById('qcdsWorldToggle');
 const canvas=document.getElementById('qcdsWorldCanvas');
 let renderer=null;
 let animationFrame=0;
-const animate=()=>{if(canvas.hidden){animationFrame=0;return;}renderer?.render();animationFrame=requestAnimationFrame(animate);};
+const animate=()=>{if(canvas.hidden){animationFrame=0;return;}renderer?.setRide(window.__qcdsRideSnapshot);renderer?.render();animationFrame=requestAnimationFrame(animate);};
 button?.addEventListener('click',()=>{
  if(!canvas.hidden){canvas.hidden=true;cancelAnimationFrame(animationFrame);animationFrame=0;button.setAttribute('aria-pressed','false');button.textContent='QCDS TERRÄNG 3D';return;}
  try{
