@@ -260,7 +260,13 @@ export class QcdsWorldWebGL{
   const riderMesh=mesh(gl,body.positions,body.normals,body.indices);
   gl.uniform3fv(loc('uAlbedo'),new Float32Array(rider===0?[.12,.34,.66]:rider===1?[.77,.22,.13]:[.16,.22,.27]));
   gl.uniform1f(loc('uRoad'),0);gl.uniform1f(loc('uForest'),0);gl.uniform1f(loc('uGround'),0);
-  gl.bindVertexArray(riderMesh.vao);gl.drawElements(gl.TRIANGLES,riderMesh.count,gl.UNSIGNED_INT,0);
+  gl.bindVertexArray(riderMesh.vao);
+  const jersey=rider===0?[.12,.34,.66]:rider===1?[.77,.22,.13]:[.16,.22,.27];
+  const materials={jersey,shorts:[.045,.055,.07],skin:[.69,.45,.32],rubber:[.035,.04,.045],metal:[.56,.59,.62],frame:[.12,.14,.17],helmet:[.82,.85,.88]};
+  if(body.groups?.length){for(const group of body.groups){
+   gl.uniform3fv(loc('uAlbedo'),new Float32Array(materials[group.name]||jersey));
+   gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.start*4);
+  }}else gl.drawElements(gl.TRIANGLES,riderMesh.count,gl.UNSIGNED_INT,0);
   for(const b of riderMesh.buffers)gl.deleteBuffer(b);
   gl.deleteVertexArray(riderMesh.vao);
  }
