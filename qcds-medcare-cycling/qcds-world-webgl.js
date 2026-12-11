@@ -280,8 +280,9 @@ export class QcdsWorldWebGL{
   const pose=worldRiderPose(this.field,z,{lane:entry?.lane??(rider-1)*.72,cadence:entry?.cadence??cadence,speedKmh:entry?.speedKmh??speed});
   const body=buildRiderMesh({cadence:pose.cadence,time,offset:rider*1.1,roadHeight:0,lean:pose.lean});
   const c=Math.cos(pose.heading),s=Math.sin(pose.heading);
-  for(let i=0;i<body.positions.length;i+=3){const x=body.positions[i],zz=body.positions[i+2];body.positions[i]=pose.x+c*x+s*zz;body.positions[i+1]+=pose.y;body.positions[i+2]=pose.z-s*x+c*zz;}
-  for(let i=0;i<body.normals.length;i+=3){const x=body.normals[i],zz=body.normals[i+2];body.normals[i]=c*x+s*zz;body.normals[i+2]=-s*x+c*zz;}
+  const tangent=this.field.road(z).tangent,pitch=Math.atan2(tangent[1],Math.hypot(tangent[0],tangent[2])),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  for(let i=0;i<body.positions.length;i+=3){const x=body.positions[i],y=body.positions[i+1],zz=cp*body.positions[i+2]-sp*y;body.positions[i]=pose.x+c*x+s*zz;body.positions[i+1]=pose.y+cp*y+sp*body.positions[i+2];body.positions[i+2]=pose.z-s*x+c*zz;}
+  for(let i=0;i<body.normals.length;i+=3){const x=body.normals[i],y=body.normals[i+1],zz=cp*body.normals[i+2]-sp*y;body.normals[i+1]=cp*y+sp*body.normals[i+2];body.normals[i]=c*x+s*zz;body.normals[i+2]=-s*x+c*zz;}
   const riderMesh=mesh(gl,body.positions,body.normals,body.indices);
   gl.uniform3fv(loc('uAlbedo'),new Float32Array(rider===0?[.12,.34,.66]:rider===1?[.77,.22,.13]:[.16,.22,.27]));
   gl.uniform1f(loc('uRoad'),0);gl.uniform1f(loc('uForest'),0);gl.uniform1f(loc('uGround'),0);
