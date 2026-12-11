@@ -16,7 +16,7 @@ const FRAG=`#version 300 es
 precision highp float;
 in vec3 vNormal;in vec3 vPosition;in float vDepth;
 uniform vec3 uSun;uniform vec3 uFog;uniform vec3 uAlbedo;
-uniform float uHaze;uniform float uRoughness;uniform float uSnow;uniform float uRoad;uniform float uWetness;uniform float uShadowStrength;uniform float uForest;uniform float uGround;uniform float uForestVariation;uniform vec3 uCamera;
+uniform float uOpacity;uniform float uHaze;uniform float uRoughness;uniform float uSnow;uniform float uRoad;uniform float uWetness;uniform float uShadowStrength;uniform float uForest;uniform float uGround;uniform float uForestVariation;uniform vec3 uCamera;
 out vec4 color;
 void main(){
  vec3 n=normalize(vNormal);
@@ -77,7 +77,7 @@ void main(){
  float snowVariation=.88+.12*sin(vPosition.x*.19+vPosition.z*.23);
  surface=mix(surface,vec3(.86,.91,.96)*(ambient+.42*direct)*snowVariation,snowAmount);
  float fog=1.-exp(-pow(max(length(uCamera-vPosition)-15.,0.)/mix(360.,125.,uHaze),1.45));
- color=vec4(mix(surface,uFog,clamp(fog,0.,.86)),1.);
+ color=vec4(mix(surface,uFog,clamp(fog,0.,.86)),uOpacity);
 }`;
 function shader(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function program(gl){const p=gl.createProgram(),v=shader(gl,gl.VERTEX_SHADER,VERT),f=shader(gl,gl.FRAGMENT_SHADER,FRAG);gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
@@ -85,6 +85,21 @@ function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),o=new Float3
 function lookAt(eye,target){let z=eye.map((v,i)=>v-target[i]);let n=Math.hypot(...z);z=z.map(v=>v/n);let x=[z[2],0,-z[0]];n=Math.hypot(...x);x=x.map(v=>v/n);const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1]);}
 function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o;}
 function mesh(gl,positions,normals,indices){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const buffers=[];for(const [data,loc] of [[positions,0],[normals,1]]){const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);}const ib=gl.createBuffer();buffers.push(ib);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);gl.bindVertexArray(null);return {vao,buffers,count:indices.length};}
+// Soft contact shadow projected onto the actual road surface.
+function contactShadow(field,pose){
+ const positions=[],normals=[],indices=[];
+ const c=Math.cos(pose.heading),s=Math.sin(pose.heading);
+ for(let ring=0;ring<4;ring++){
+  const radius=[.22,.55,.85,1][ring];
+  for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,dx=Math.cos(a)*.42*radius,dz=Math.sin(a)*1.13*radius;
+   const x=pose.x+c*dx+s*dz,z=pose.z-s*dx+c*dz;
+   positions.push(x,field.road(z).y+.075,z);normals.push(0,1,0);
+   if(ring<3){const j=ring*32+i,k=ring*32+(i+1)%32;indices.push(j,k,j+32,k,k+32,j+32);}
+  }
+ }
+ return {positions:new Float32Array(positions),normals:new Float32Array(normals),indices:new Uint32Array(indices)};
+}
 function roadNormals(positions){const normals=new Float32Array(positions.length);for(let i=0;i<normals.length;i+=3)normals[i+1]=1;return normals;}
 function ridgeMesh(field,seed){
  // A distant mountain is a connected 2D heightfield, not a vertical billboard.
@@ -266,7 +281,7 @@ export class QcdsWorldWebGL{
  cameraEvidence(){const pair=cameraPair({worldSeed:this.worldSeed,cameraSeed:this.cameraSeed,field:this.field});const p=this.field.road(0),t=this.field.road(90);return {...pair,fixed:{position:[p.x,p.y+3.4,-14],target:[t.x,t.y+1,t.z],fov:65},mode:this.cameraMode};}
  render(){const gl=this.gl,canvas=this.canvas;const dpr=Math.max(1,Number(globalThis.devicePixelRatio)||1),pixelBudget=2200000;
  const scale=Math.min(dpr,Math.sqrt(pixelBudget/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
- const w=Math.max(2,Math.round(canvas.clientWidth*scale)),h=Math.max(2,Math.round(canvas.clientHeight*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);const sky=this.surface.late?[.79,.65,.54]:[.65,.74,.82];gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);const pair=this.cameraEvidence();let camera=pair[this.cameraMode];if(this.ride){const z=this.ride.z,p=this.field.road(z-7),t=this.field.road(z+18);camera={position:[p.x,p.y+2.7,p.z],target:[t.x,t.y+1.1,t.z],fov:65};}const vp=multiply(perspective(camera.fov*Math.PI/180,w/h,.1,900),lookAt(camera.position,camera.target));const loc=n=>{this.uniforms??=new Map();if(!this.uniforms.has(n))this.uniforms.set(n,gl.getUniformLocation(this.program,n));return this.uniforms.get(n);};gl.uniformMatrix4fv(loc('uViewProjection'),false,vp);const decision=this.worldDecision;const late=this.surface.late;gl.uniform3fv(loc('uSun'),new Float32Array(this.surface.sun));gl.uniform3fv(loc('uFog'),new Float32Array(late?[.79,.65,.54]:[.65,.74,.82]));gl.uniform1f(loc('uHaze'),decision.fogDensity);gl.uniform1f(loc('uWetness'),this.surface.wetness);gl.uniform1f(loc('uSnow'),decision.snowCover||0);gl.uniform1f(loc('uRoughness'),this.surface.roughness);gl.uniform1f(loc('uShadowStrength'),this.surface.shadow);gl.uniform1f(loc('uForestVariation'),Math.max(0,Math.min(1,Number(decision.forestDensity)||0)));gl.uniform3fv(loc('uCamera'),new Float32Array(camera.position));for(const item of this.meshes){gl.uniform3fv(loc('uAlbedo'),new Float32Array(item.color));gl.uniform1f(loc('uRoad'),item.road);gl.uniform1f(loc('uForest'),item.forest);gl.uniform1f(loc('uGround'),item.ground);gl.bindVertexArray(item.mesh.vao);gl.drawElements(gl.TRIANGLES,item.mesh.count,gl.UNSIGNED_INT,0);}
+ const w=Math.max(2,Math.round(canvas.clientWidth*scale)),h=Math.max(2,Math.round(canvas.clientHeight*scale));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);const sky=this.surface.late?[.79,.65,.54]:[.65,.74,.82];gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);const pair=this.cameraEvidence();let camera=pair[this.cameraMode];if(this.ride){const z=this.ride.z,p=this.field.road(z-7),t=this.field.road(z+18);camera={position:[p.x,p.y+2.7,p.z],target:[t.x,t.y+1.1,t.z],fov:65};}const vp=multiply(perspective(camera.fov*Math.PI/180,w/h,.1,900),lookAt(camera.position,camera.target));const loc=n=>{this.uniforms??=new Map();if(!this.uniforms.has(n))this.uniforms.set(n,gl.getUniformLocation(this.program,n));return this.uniforms.get(n);};gl.uniformMatrix4fv(loc('uViewProjection'),false,vp);const decision=this.worldDecision;const late=this.surface.late;gl.uniform3fv(loc('uSun'),new Float32Array(this.surface.sun));gl.uniform3fv(loc('uFog'),new Float32Array(late?[.79,.65,.54]:[.65,.74,.82]));gl.uniform1f(loc('uHaze'),decision.fogDensity);gl.uniform1f(loc('uWetness'),this.surface.wetness);gl.uniform1f(loc('uSnow'),decision.snowCover||0);gl.uniform1f(loc('uRoughness'),this.surface.roughness);gl.uniform1f(loc('uShadowStrength'),this.surface.shadow);gl.uniform1f(loc('uForestVariation'),Math.max(0,Math.min(1,Number(decision.forestDensity)||0)));gl.uniform3fv(loc('uCamera'),new Float32Array(camera.position));gl.uniform1f(loc('uOpacity'),1);for(const item of this.meshes){gl.uniform3fv(loc('uAlbedo'),new Float32Array(item.color));gl.uniform1f(loc('uRoad'),item.road);gl.uniform1f(loc('uForest'),item.forest);gl.uniform1f(loc('uGround'),item.ground);gl.bindVertexArray(item.mesh.vao);gl.drawElements(gl.TRIANGLES,item.mesh.count,gl.UNSIGNED_INT,0);}
  // Riders and road share the same terrain field, sun, fog and depth buffer.
  // Update only the small articulated meshes; the terrain stays GPU resident.
  const time=performance.now()/1000;
@@ -278,6 +293,14 @@ export class QcdsWorldWebGL{
   const z=entry?this.ride.z+entry.gap:18+rider*7;
   if(z<0||z>290)continue;
   const pose=worldRiderPose(this.field,z,{lane:entry?.lane??(rider-1)*.72,cadence:entry?.cadence??cadence,speedKmh:entry?.speedKmh??speed});
+  const shadow=contactShadow(this.field,pose),sm=mesh(gl,shadow.positions,shadow.normals,shadow.indices);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  gl.uniform3fv(loc('uAlbedo'),new Float32Array([.025,.028,.03]));
+  gl.uniform1f(loc('uRoad'),0);gl.uniform1f(loc('uForest'),0);gl.uniform1f(loc('uGround'),0);
+  gl.bindVertexArray(sm.vao);
+  for(let ring=0;ring<3;ring++){gl.uniform1f(loc('uOpacity'),[.48,.29,.12][ring]);gl.drawElements(gl.TRIANGLES,192,gl.UNSIGNED_INT,ring*192*4);}
+  gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(loc('uOpacity'),1);
+  for(const b of sm.buffers)gl.deleteBuffer(b);gl.deleteVertexArray(sm.vao);
   const body=buildRiderMesh({cadence:pose.cadence,time,offset:rider*1.1,roadHeight:0,lean:pose.lean});
   const c=Math.cos(pose.heading),s=Math.sin(pose.heading);
   const tangent=this.field.road(z).tangent,pitch=Math.atan2(tangent[1],Math.hypot(tangent[0],tangent[2])),cp=Math.cos(pitch),sp=Math.sin(pitch);
