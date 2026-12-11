@@ -95,7 +95,9 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
   const aKnee=[side*.15,1.13+dy/d*along+dz/d*bend,.35+dz/d*along-dy/d*bend];
   b.ellipsoid(aKnee,[.074,.074,.074],P);
   b.material('rubber');
-  segment(b,pedal,P(side*.18,py-.025,pz+.13),.045);
+  b.ellipsoid([side*.18,py+.025,pz+.065],[.048,.043,.115],P,-.08);
+  b.material('shorts');
+  b.ellipsoid([side*.18,py+.075,pz-.015],[.045,.075,.045],P);
   const shoulder=P(side*.16,1.43,.66),elbow=P(side*.19,1.17,.78),hand=P(side*.21,1.04,1.00);
   b.material('jersey');
   const sleeve=shoulder.map((v,i)=>v+(elbow[i]-v)*.40);
@@ -112,5 +114,9 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
  b.ellipsoid([0,1.69,.75],[.112,.078,.143],P,.12);
  b.material('rubber');
  b.ellipsoid([0,1.655,.855],[.106,.018,.065],P,-.10);
+ for(const x of [-.065,0,.065])b.ellipsoid([x,1.755-Math.abs(x)*.25,.75],[.013,.009,.075],P,.12);
+ b.ellipsoid([0,1.625,.85],[.089,.027,.035],P);
+ b.material('skin');
+ for(const side of [-1,1])b.ellipsoid([side*.088,1.605,.75],[.018,.032,.024],P);
  return b.finish();
 }
