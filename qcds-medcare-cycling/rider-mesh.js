@@ -49,9 +49,23 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
  b.material('frame');
  const crank=P(0,.48,.48),seat=P(0,.99,.38),steer=P(0,.95,.9),front=P(0,wheelY,frontZ),rear=P(0,wheelY,backZ);
  for(const [a,c,r] of [[rear,crank,.035],[crank,seat,.035],[seat,rear,.035],[seat,steer,.032],[crank,steer,.032],[steer,front,.034]])segment(b,a,c,r);
+ // Drivetrain: chainring and rear sprocket on the drive side, with a continuous chain loop.
+ b.material('metal');
+ b.torus([.085,.48,.48],.098,.009,P);
+ b.torus([.085,wheelY,backZ],.044,.007,P);
+ for(let k=0;k<5;k++){const a=k*2*PI/5+phase;segment(b,P(.085,.48,.48),P(.085,.48+.087*Math.cos(a),.48+.087*Math.sin(a)),.009);}
+ b.material('rubber');
+ const chainA=[.085,.48,.48],chainB=[.085,wheelY,backZ];
+ const cy=chainB[1]-chainA[1],cz=chainB[2]-chainA[2],cl=Math.hypot(cy,cz);
+ const uy=cy/cl,uz=cz/cl,vy=-uz,vz=uy,ratio=(.098-.044)/cl;
+ for(const side of [-1,1]){
+  const ny=uy*ratio+side*vy*Math.sqrt(1-ratio*ratio),nz=uz*ratio+side*vz*Math.sqrt(1-ratio*ratio);
+  segment(b,P(.085,chainA[1]+.098*ny,chainA[2]+.098*nz),P(.085,chainB[1]+.044*ny,chainB[2]+.044*nz),.005);
+ }
  // Saddle and drop handlebar are actual connected bicycle components.
  b.material('rubber');
- segment(b,P(0,.99,.27),P(0,.99,.49),.047);
+ b.ellipsoid([0,1.005,.34],[.083,.028,.115],P);
+ b.ellipsoid([0,1.005,.44],[.035,.023,.09],P);
  segment(b,P(0,.95,.9),P(0,1.04,1.0),.022);
  segment(b,P(-.21,1.04,1.0),P(.21,1.04,1.0),.019);
  for(const side of [-1,1]){
