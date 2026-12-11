@@ -301,7 +301,15 @@ export class QcdsWorldWebGL{
   for(let ring=0;ring<3;ring++){gl.uniform1f(loc('uOpacity'),[.48,.29,.12][ring]);gl.drawElements(gl.TRIANGLES,192,gl.UNSIGNED_INT,ring*192*4);}
   gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(loc('uOpacity'),1);
   for(const b of sm.buffers)gl.deleteBuffer(b);gl.deleteVertexArray(sm.vao);
-  const body=buildRiderMesh({cadence:pose.cadence,time,offset:rider*1.1,roadHeight:0,lean:pose.lean});
+  // Integrate wheel travel and crank rotation independently; coasting does not pedal.
+  this.riderMotion??=[];
+  const motion=this.riderMotion[rider]??{time,z,wheel:0,crank:rider*1.1};
+  const dt=Math.max(0,Math.min(.25,time-motion.time));
+  const travel=z-motion.z;
+  motion.wheel=(motion.wheel+(entry&&Math.abs(travel)<10?travel:entry?0:pose.speedKmh/3.6*dt)/.375)%(2*Math.PI);
+  motion.crank=(motion.crank+pose.cadence/60*2*Math.PI*dt)%(2*Math.PI);
+  motion.time=time;motion.z=z;this.riderMotion[rider]=motion;
+  const body=buildRiderMesh({cadence:0,time:0,offset:motion.crank,roadHeight:0,lean:pose.lean,wheelPhase:motion.wheel});
   const c=Math.cos(pose.heading),s=Math.sin(pose.heading);
   const tangent=this.field.road(z).tangent,pitch=Math.atan2(tangent[1],Math.hypot(tangent[0],tangent[2])),cp=Math.cos(pitch),sp=Math.sin(pitch);
   for(let i=0;i<body.positions.length;i+=3){const x=body.positions[i],y=body.positions[i+1],zz=cp*body.positions[i+2]-sp*y;body.positions[i]=pose.x+c*x+s*zz;body.positions[i+1]=pose.y+cp*y+sp*body.positions[i+2];body.positions[i+2]=pose.z-s*x+c*zz;}
