@@ -29,7 +29,7 @@ function builder(){const p=[],n=[],idx=[],groups=[];return {p,n,idx,
 function segment(b,a,c,r){b.tube(a,c,r);}
 // Tapered anatomical volumes aligned with the actual articulated bone.
 function limb(b,a,c,width,depth){const center=a.map((v,i)=>(v+c[i])/2),d=c.map((v,i)=>v-a[i]),len=Math.hypot(...d);if(len<1e-5)return;const y=d.map(v=>v/len),h=Math.abs(y[0])<.9?[1,0,0]:[0,0,1],dot=h.reduce((v,k,i)=>v+k*y[i],0),x=h.map((v,i)=>v-dot*y[i]),m=Math.hypot(...x);for(let i=0;i<3;i++)x[i]/=m;const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];b.ellipsoid([0,0,0],[width,len*.60,depth],(u,v,w)=>center.map((q,i)=>q+x[i]*u+y[i]*v+z[i]*w));}
-export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}={}){
+export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0,wheelPhase=0}={}){
  const b=builder(),phase=time*Math.max(0,cadence)/60*2*PI+offset;
  const P=(x,y,z)=>[x*Math.cos(lean)+y*Math.sin(lean),roadHeight+y*Math.cos(lean)-x*Math.sin(lean),z];
  const backZ=0,frontZ=1.06,wheelY=.375,wheelR=.35;
@@ -42,7 +42,7 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
   b.torus([0,wheelY,z],.319,.012,P);
   segment(b,P(-.065,wheelY,z),P(.065,wheelY,z),.035);
   for(let k=0;k<16;k++){
-   const a=k*2*PI/16;
+   const a=k*2*PI/16+wheelPhase;
    segment(b,P(k%2?.045:-.045,wheelY,z),P(0,wheelY+.325*Math.cos(a),z+.325*Math.sin(a)),.0045);
   }
  }
@@ -84,10 +84,14 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0}=
  b.material('shorts');
  b.ellipsoid([0,1.15,.35],[.155,.115,.13],P);
  b.material('jersey');
- b.ellipsoid([0,1.30,.50],[.185,.235,.115],P,.79);
+ limb(b,P(0,1.13,.35),P(0,1.43,.66),.185,.115);
  b.ellipsoid([0,1.43,.65],[.19,.095,.105],P,.55);
+ // Rear jersey pockets and contrasting central panel follow the racing posture.
+ b.material('shorts');
+ for(const x of [-.105,0,.105]) b.ellipsoid([x,1.23,.365],[.049,.073,.018],P,.79);
+ b.material('jersey');
  b.material('skin');
- segment(b,shoulders,head,.055);
+ limb(b,shoulders,head,.052,.055);
  // Each leg is a two-bone IK chain, constrained by moving pedal and hip.
  for(const side of [-1,1]){
   const hip=P(side*.12,1.13,.35);
