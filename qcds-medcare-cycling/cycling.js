@@ -1542,7 +1542,15 @@ function addBike(mesh,x,y,z,color,player=false,clock=0,cadence=82,phase=0){
  // Coherent road bicycle frame, saddle, cockpit, crankset.
  const bottom=pos(0,.77,.01),front=pos(0,.64,.73),back=pos(0,.69,-.73),seat=pos(0,1.17,-.32),stem=pos(0,1.20,.55);
  for(const [a,b] of [[bottom,front],[bottom,seat],[seat,back],[back,bottom],[seat,stem],[stem,front]])mesh.bar(a,b,.046,color);
- mesh.bar(pos(-.19,1.15,.59),pos(.19,1.15,.59),.034,rubber);
+ // Road-bike drop handlebars and paired fork blades, not a single crossbar.
+ mesh.bar(pos(-.22,1.23,.58),pos(.22,1.23,.58),.025,rubber);
+ for(const side of [-1,1]){
+  const curve=[[.22,1.23,.58],[.23,1.23,.70],[.23,1.18,.77],[.23,1.08,.76],[.23,1.04,.67],[.23,1.04,.57]];
+  for(let i=1;i<curve.length;i++)mesh.bar(pos(side*curve[i-1][0],curve[i-1][1],curve[i-1][2]),pos(side*curve[i][0],curve[i][1],curve[i][2]),.023,rubber);
+  mesh.taper(pos(side*.045,1.12,.56),pos(side*.065,.42,.73),.026,.018,color,12);
+  mesh.taper(pos(side*.045,1.12,-.32),pos(side*.065,.42,-.73),.023,.014,color,12);
+  mesh.taper(pos(side*.045,.77,.01),pos(side*.065,.42,-.73),.026,.017,color,12);
+ }
  mesh.ellipsoid(x,y+1.205,z-.34,.115,.035,.18,rubber,8,18);
  mesh.ball(x,y+.77,z+.01,.095,[.18,.20,.20],5,10);
  // Rider bib shorts and jersey are attached to the body; no independent floating legs.
@@ -1594,7 +1602,11 @@ function addBike(mesh,x,y,z,color,player=false,clock=0,cadence=82,phase=0){
   mesh.ellipsoid(x+side*.127,y+2.105,z+.255,.019,.053,.082,[.075,.12,.15],7,10);
  }
  // Shadow follows rider: deliberate stylization, not measured contact shadow.
- mesh.quad(pos(-.48,.026,-1.18),pos(.48,.026,-1.18),pos(.48,.026,1.15),pos(-.48,.026,1.15),[x,0,z],6.6);
+ // Elliptical contact shadow: no rectangular silhouette under the bicycle.
+ for(let i=0;i<32;i++){
+  const a=i*Math.PI/16,b=(i+1)*Math.PI/16;
+  mesh.tri(pos(0,.026,0),pos(.48*Math.cos(a),.026,1.18*Math.sin(a)),pos(.48*Math.cos(b),.026,1.18*Math.sin(b)),[x,0,z],6.6);
+ }
 }
 function addTree(mesh,x,y,z,height,palette,seed){
  const bark=[.28,.21,.16],pine=seed<.77;
