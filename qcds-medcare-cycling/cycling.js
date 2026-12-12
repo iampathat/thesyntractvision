@@ -2039,8 +2039,24 @@ class SyntractGraphics3D {
       const hh=.55+hash(seed+8)*.95;
       const ww=1.5+hash(seed+47)*1.15;
       const y=this.static.ground(x,z+scroll)-.08;
-      groups.meadow.push(x-ww,y,z,0,0,x+ww,y,z,1,0,x+ww,y+hh,z,1,1,
-                        x-ww,y,z,0,0,x+ww,y+hh,z,1,1,x-ww,y+hh,z,0,1);
+      // Near meadow uses rooted, tapered blade geometry rather than a rectangular card.
+      if(z<55){
+       for(let blade=0;blade<22;blade++){
+        const a=hash(seed+blade*13)*6.283185,r=Math.sqrt(hash(seed+blade*17+2))*ww;
+        const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r*.65;
+        const by=this.static.ground(bx,bz+scroll)-.025;
+        const h=hh*(.28+.65*hash(seed+blade*19+3));
+        const lean=h*(.18+.23*hash(seed+blade*23));
+        const tone=scene.palette.grass.map(v=>v*(.76+.43*hash(seed+blade*29)));
+        const mid=[bx+Math.cos(a)*lean*.3,by+h*.55,bz+Math.sin(a)*lean*.3];
+        const tip=[bx+Math.cos(a)*lean,by+h,bz+Math.sin(a)*lean];
+        botanicalMesh.taper([bx,by,bz],mid,.025,.014,tone,3);
+        botanicalMesh.taper(mid,tip,.014,.001,tone,3);
+       }
+      }else{
+       groups.meadow.push(x-ww,y,z,0,0,x+ww,y,z,1,0,x+ww,y+hh,z,1,1,
+                         x-ww,y,z,0,0,x+ww,y+hh,z,1,1,x-ww,y+hh,z,0,1);
+      }
     }
    }
    // Intersecting alpha-tested leaf surfaces introduce parallax behind roadside.
