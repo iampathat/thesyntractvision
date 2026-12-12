@@ -2055,6 +2055,19 @@ class SyntractGraphics3D {
       const x=this.static.center(zz+scroll)+side*(6.8+hash(seed+34)*12.7);
       const height=.73+hash(seed+58)*1.52,wide=height*(.63+hash(seed+19)*.24);
       const y=this.static.ground(x,zz+scroll)-.04;
+      // World-anchored shrub skeleton and overlapping foliage volumes.
+      if(zz<75){
+       for(let branch=0;branch<5;branch++){
+        const angle=branch*2.399963+hash(seed)*6.283185;
+        const radius=wide*(.30+.24*hash(seed+branch+91));
+        const dx=Math.cos(angle)*radius,dz=Math.sin(angle)*radius;
+        const top=y+height*(.55+.24*hash(seed+branch+41));
+        botanicalMesh.taper([x,y,zz],[x+dx,top,zz+dz],height*.035,height*.009,[.27,.20,.12],5);
+        const tone=scene.palette.leaf.map(v=>v*(.75+.35*hash(seed+branch+17)));
+        botanicalMesh.ellipsoid(x+dx,top,zz+dz,wide*.48,height*.32,wide*.43,tone,5,8);
+       }
+       continue;
+      }
       for(const angle of [0,Math.PI*.57]){
        const dx=Math.cos(angle)*wide,dz=Math.sin(angle)*wide;
        groups.bush.push(x-dx,y,zz-dz,0,0,x+dx,y,zz+dz,1,0,
