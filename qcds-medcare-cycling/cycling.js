@@ -1543,7 +1543,7 @@ function addBike(mesh,x,y,z,color,player=false,clock=0,cadence=82,phase=0){
  mesh.taper(pos(0,1.52,-.29),pos(0,1.83,-.04),.213,.238,color,24);
  mesh.ellipsoid(x,y+1.83,z-.03,.238,.26,.24,color,14,24);
  // Contrasting back panel and race jersey emblem.
- mesh.prism(x,y+1.77,z-.245,.15,.13,.045,player?[.14,.97,.79]:[.79,.85,.87]);
+ mesh.ellipsoid(x,y+1.77,z-.245,.075,.065,.018,player?[.14,.97,.79]:[.79,.85,.87],8,16);
  for(const side of [-1,1]){
   const pose=pedalPose({seconds:clock,cadence,side,phase});
   const {hip,knee,foot,crank}=pose;
@@ -2063,47 +2063,7 @@ class SyntractGraphics3D {
   for(const [loc,size,offset] of [[0,3,0],[1,3,12],[2,3,24],[3,1,36]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,40,offset);}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.TRIANGLES,0,bikes.v.length/10);gl.disable(gl.BLEND);
-  // The high-resolution athlete decal has transparent gaps and is placed in the
-  // *same perspective-space as the fully animated 3D bicycle frame, route, and
-  // other riders*. Near and far riders have real depth and separate cadence.
-  // This is view-dependent photo-assisted rendering, not a pre-rendered 3D movie.
-  if(player&&quality!=='low'){
-   const cards=[];
-   const riderCard=(x,y,z,cadence,tint,change)=>{
-    const bob=Math.sin(time*Math.PI*2*cadence/60)*.013;
-    const low=y+.10+bob,high=low+2.61;
-    const depth=z-1.28;
-    const row=[x-.58,low,depth,0,0, x+.58,low,depth,1,0, x+.58,high,depth,1,1,
-               x-.58,low,depth,0,0, x+.58,high,depth,1,1, x-.58,high,depth,0,1];
-    cards.push({row,tint,change,depth});
-   };
-   for(const rider of snapshot?.others||[]){
-    const z=1.5+(Number(rider.km)-Number(player.km))*1000;
-    if(z<1.6||z>175)continue;
-    const hex=String(rider.color||'#71a4dd').replace('#','').padEnd(6,'8');
-    const tint=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255||.3);
-    const x=this.static.center(z+scroll)+(rider.laneAnimated??rider.lane??0)*2.6;
-    riderCard(x,this.static.hill(z+scroll)+.2,z,Number(rider.cadence||80),tint,1);
-   }
-   const xx=this.static.center(1.5+scroll),yy=this.static.hill(1.5+scroll)+.2;
-   riderCard(xx,yy,1.5,Number(snapshot?.cadence||82),[.13,.92,.78],0);
-   cards.sort((a,b)=>b.depth-a.depth);
-   gl.useProgram(this.photo);
-   gl.uniform1f(this.photoLoc.botanical,0);gl.uniform3fv(this.photoLoc.fog,new Float32Array(scene.palette.fog));
-   gl.uniform1f(this.photoLoc.aspect,this.canvas.width/Math.max(1,this.canvas.height));
-   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.materialTex.rider);gl.uniform1i(this.photoLoc.tex,0);
-   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-   gl.bindBuffer(gl.ARRAY_BUFFER,this.photoBuf);
-   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
-   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
-   for(const card of cards){
-    gl.uniform3fv(this.photoLoc.tint,new Float32Array(card.tint));
-    gl.uniform1f(this.photoLoc.factor,card.change);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(card.row),gl.DYNAMIC_DRAW);
-    gl.drawArrays(gl.TRIANGLES,0,6);
-   }
-   gl.depthMask(true);gl.disable(gl.BLEND);
-  }
+  // Riders are rendered exclusively as depth-tested articulated meshes.
   gl.disable(gl.BLEND);return {renderer:'WebGL2',scene:scene.label,checkCount:scene.matched.length,riderCount:1+(snapshot?.others||[]).length};
  }
 }
