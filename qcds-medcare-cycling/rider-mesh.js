@@ -79,13 +79,28 @@ export function buildRiderMesh({cadence=80,time=0,offset=0,roadHeight=0,lean=0,w
   segment(b,P(side*.055,wheelY,backZ),P(side*.07,.48,.48),.018);
   segment(b,P(side*.055,wheelY,backZ),P(0,.92,.38),.017);
  }
- const pelvis=P(0,1.15,.34),shoulders=P(0,1.43,.66),head=P(0,1.65,.74);
+ const shoulders=P(0,1.43,.66),head=P(0,1.65,.74);
  // Rounded anatomical volumes follow the rider's forward racing posture.
  b.material('shorts');
  b.ellipsoid([0,1.15,.35],[.155,.115,.13],P);
  b.material('jersey');
- limb(b,P(0,1.13,.35),P(0,1.43,.66),.185,.115);
- b.ellipsoid([0,1.43,.65],[.19,.095,.105],P,.55);
+ // Continuous fitted jersey: cross sections follow the spine from waist to shoulders.
+ const rings=[[1.15,.35,.135,.095],[1.20,.40,.145,.105],[1.27,.48,.16,.12],[1.34,.56,.185,.125],[1.41,.63,.195,.105],[1.46,.67,.145,.08],[1.49,.69,.065,.055]];
+ const sides=24,base=b.p.length/3;
+ for(let j=0;j<rings.length;j++){
+  const [y,z,w,d]=rings[j];
+  for(let k=0;k<sides;k++){
+   const a=2*PI*k/sides, nx=Math.cos(a), nz=Math.sin(a);
+   const q=P(w*nx,y-d*nz*.68,z+d*nz*.73);
+   const e=P(w*nx+nx,y-d*nz*.68-nz*.68,z+d*nz*.73+nz*.73);
+   b.p.push(...q);b.n.push(...e.map((v,i)=>v-q[i]));
+  }
+ }
+ for(let j=0;j<rings.length-1;j++)for(let k=0;k<sides;k++){
+  const a=base+j*sides+k, next=base+j*sides+(k+1)%sides;
+  b.idx.push(a,next,a+sides,next,next+sides,a+sides);
+ }
+ b.ellipsoid([0,1.49,.69],[.065,.045,.055],P,.55);
  // Rear jersey pockets and contrasting central panel follow the racing posture.
  b.material('shorts');
  for(const x of [-.105,0,.105]) b.ellipsoid([x,1.23,.365],[.049,.073,.018],P,.79);
