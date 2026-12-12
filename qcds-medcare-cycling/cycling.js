@@ -1525,18 +1525,25 @@ function addBike(mesh,x,y,z,color,player=false,clock=0,cadence=82,phase=0){
  const pos=(dx,dy,dz)=>[x+dx,y+dy,z+dz];
  // Road frame with two wheels in the travel plane, spokes and 3D wheel rims.
  for(const wz of [-.73,.73]){
-  for(let i=0;i<36;i++){const a=i*2*Math.PI/36,b=(i+1)*2*Math.PI/36;
-   mesh.bar(pos(.0,.42+.415*Math.sin(a),wz+.415*Math.cos(a)),pos(.0,.42+.415*Math.sin(b),wz+.415*Math.cos(b)),.034,rubber);
+  // Continuous pneumatic tyre and alloy rim, with analytic surface normals.
+  for(const [radius,tube,paint] of [[.415,.028,rubber],[.376,.018,metal]]){
+   const ring=(a,b)=>({p:pos(tube*Math.sin(b),.42+(radius+tube*Math.cos(b))*Math.sin(a),wz+(radius+tube*Math.cos(b))*Math.cos(a)),n:[Math.sin(b),Math.cos(b)*Math.sin(a),Math.cos(b)*Math.cos(a)]});
+   for(let i=0;i<48;i++)for(let j=0;j<10;j++){
+    const a=i*Math.PI/24,b=(i+1)*Math.PI/24,c=j*Math.PI/5,d=(j+1)*Math.PI/5;
+    const A=ring(a,c),B=ring(b,c),C=ring(b,d),D=ring(a,d);
+    mesh.quadSmooth(A.p,B.p,C.p,D.p,A.n,B.n,C.n,D.n,paint,4);
+   }
   }
-  for(let i=0;i<18;i++){const a=i*Math.PI/9;
-   mesh.bar(pos(0,.42,wz),pos(0,.42+.387*Math.sin(a),wz+.387*Math.cos(a)),.007,[.54,.59,.61]);}
-  mesh.ball(x,y+.42,z+wz,.069,metal,5,9);
+  const spin=clock*cadence*Math.PI/30*3;
+  for(let i=0;i<24;i++){const a=i*Math.PI/12+spin,side=i%2?1:-1;
+   mesh.taper(pos(side*.043,.42,wz),pos(0,.42+.376*Math.sin(a),wz+.376*Math.cos(a)),.004,.003,[.54,.59,.61],6);}
+  mesh.bar(pos(-.065,.42,wz),pos(.065,.42,wz),.036,metal);
  }
  // Coherent road bicycle frame, saddle, cockpit, crankset.
  const bottom=pos(0,.77,.01),front=pos(0,.64,.73),back=pos(0,.69,-.73),seat=pos(0,1.17,-.32),stem=pos(0,1.20,.55);
  for(const [a,b] of [[bottom,front],[bottom,seat],[seat,back],[back,bottom],[seat,stem],[stem,front]])mesh.bar(a,b,.046,color);
  mesh.bar(pos(-.19,1.15,.59),pos(.19,1.15,.59),.034,rubber);
- mesh.prism(x,y+1.18,z-.34,.35,.05,.29,rubber);
+ mesh.ellipsoid(x,y+1.205,z-.34,.115,.035,.18,rubber,8,18);
  mesh.ball(x,y+.77,z+.01,.095,[.18,.20,.20],5,10);
  // Rider bib shorts and jersey are attached to the body; no independent floating legs.
  mesh.ellipsoid(x,y+1.43,z-.26,.25,.17,.23,[.055,.074,.091],12,20);
@@ -1556,7 +1563,7 @@ function addBike(mesh,x,y,z,color,player=false,clock=0,cadence=82,phase=0){
   mesh.taper(at(knee),at(foot),.092,.049,skin,16);
   // White socks and forward-pointing cycling shoes.
   mesh.bar(pos(foot.x,foot.y+.09,foot.z),pos(foot.x,foot.y+.015,foot.z),.070,[.88,.91,.91]);
-  mesh.prism(x+foot.x,y+foot.y-.04,z+foot.z+.085,.17,.115,.29,player?[.96,.98,.97]:[.16,.18,.20]);
+  mesh.ellipsoid(x+foot.x,y+foot.y+.012,z+foot.z+.085,.081,.056,.145,player?[.96,.98,.97]:[.16,.18,.20],8,16);
   // Two arms fixed on drop bars, elbows flexed.
   const sh=pos(side*.20,1.77,-.05),el=pos(side*.28,1.48,.22),hand=pos(side*.22,1.23,.58);
   mesh.taper(sh,el,.088,.071,skin,16);mesh.ellipsoid(...el,.079,.083,.078,skin,9,16);mesh.taper(el,hand,.069,.046,skin,14);
