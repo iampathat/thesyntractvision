@@ -1965,7 +1965,7 @@ class SyntractGraphics3D {
   // Parallel QC family: foreground visibility, vegetation, route provenance, performance.
   this.cc0Instances=[];
   if(visualPlan.foliageCount>0){
-   const layers=[];const length=visualPlan.vegetationRange;
+   const layers=[];const botanicalMesh=new Mesh();const length=visualPlan.vegetationRange;
    // Different levels of detail: real glTF branch geometry is only used near
    // the camera; distant forest retains inexpensive world-space cutouts.
    const nativeBudget=quality==='ultra'?15:quality==='high'?10:quality==='medium'?4:0;
@@ -1984,6 +1984,24 @@ class SyntractGraphics3D {
      const oak=scene.biome==='countryside'&&hash(seed+17)>.78&&scene.state?.season!=='winter';
      const spec=hash(seed+93);
      const kind=oak?(spec>.52?'oak2':'oak'):(spec<.34?'pine':spec<.68?'pine2':'pine3');
+     // Near trees use opaque, world-anchored geometry rather than intersecting cards.
+     if(zz<85){
+       botanicalMesh.taper([x,h,zz],[x,h+tall*.92,zz],tall*.035,tall*.006,[.29,.21,.14],8);
+       if(oak){
+         for(let b=0;b<5;b++){
+           const a=b*2.399+hash(seed)*6.28,dx=Math.cos(a)*tall*.17,dz=Math.sin(a)*tall*.17;
+           botanicalMesh.taper([x,h+tall*.42,zz],[x+dx,h+tall*.73,zz+dz],tall*.018,tall*.005,[.29,.21,.14],6);
+           botanicalMesh.ellipsoid(x+dx,h+tall*.76,zz+dz,tall*.19,tall*.23,tall*.19,scene.palette.leaf,5,8);
+         }
+       }else{
+         for(let b=0;b<7;b++){
+           const t=b/7,base=h+tall*(.19+t*.69),radius=tall*.25*(1-t*.88);
+           const tone=scene.palette.pine.map(v=>v*(.83+.24*hash(seed+b)));
+           botanicalMesh.cone(x,base,zz,radius,tall*.30,tone,12);
+         }
+       }
+       continue;
+     }
      if(this.cc0Forest?.ready&&kind.startsWith('pine')&&zz<135&&this.cc0Instances.length<nativeBudget){
        this.cc0Instances.push({x,y:h,z:zz,height:tall,rotation:hash(seed+29)*Math.PI*2});
        // Keep the alpha-cutout foliage around the true 3D branch skeleton:
@@ -2047,6 +2065,12 @@ class SyntractGraphics3D {
      }
     }
    }
+   // Mesh coordinates are camera-relative, just like the remaining distant foliage.
+   gl.uniform1f(this.locs.scroll,0);
+   gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(botanicalMesh.v),gl.DYNAMIC_DRAW);
+   gl.drawArrays(gl.TRIANGLES,0,botanicalMesh.v.length/10);
+   gl.uniform1f(this.locs.scroll,scroll);
    gl.useProgram(this.photo);gl.uniform1f(this.photoLoc.aspect,this.canvas.width/Math.max(1,this.canvas.height));
     gl.uniform1f(this.photoLoc.botanical,1);gl.uniform3fv(this.photoLoc.fog,new Float32Array(scene.palette.fog));
    gl.uniform3fv(this.photoLoc.tint,new Float32Array([.17,.88,.77]));gl.uniform1f(this.photoLoc.factor,0);
