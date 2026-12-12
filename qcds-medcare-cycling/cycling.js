@@ -2311,22 +2311,16 @@ setArenaView(arenaView);
 // The cinematic image is a user-provided illustration, not live GPS reconstruction.
 let cinematicPreference='realtime';
 function refreshPresentation(){
- const demo=!!S.route?.demo;
- const usePhoto=demo && (cinematicPreference==='photolive'||!sceneRenderer);
- // Presentation is part of renderer selection: the WebGL canvas must never
- // remain CSS-hidden under a reference still when 3D mode is selected.
- if(!usePhoto && sceneRenderer && $('graphicsMode').value==='webgl'){
-  $('cinematicArena').classList.remove('reference-only');
- }
- $('cinematicArena').dataset.presentation=usePhoto?'photolive':'realtime';
- $('presentationQuick').textContent=usePhoto?'▣ FOTO LIVE':'◈ 3D LIVE';
- $('presentationQuick').setAttribute('aria-pressed',String(usePhoto));
- $('presentationQuick').title=usePhoto?'Fotografiskt återprojicerad demomiljö. Tryck för geometrisk 3D (kräver WebGL2).':'Geometrisk 3D. Tryck för fotografiskt återprojicerad demomiljö.';
+ $('cinematicArena').classList.remove('reference-only');
+ $('cinematicArena').dataset.presentation='realtime';
+ $('presentationQuick').textContent=sceneRenderer?'◈ 3D LIVE':'◈ 2,5D LIVE';
+ $('presentationQuick').setAttribute('aria-pressed',String(!!sceneRenderer));
+ $('presentationQuick').title='Sammanhängande världsvy. Tryck för att välja geometrisk 3D.';
 }
 $('presentationQuick').addEventListener('click',()=>{
- cinematicPreference=cinematicPreference==='photolive'?'realtime':'photolive';
+ $('graphicsMode').value='webgl';
+ if(!sceneRenderer)initializeRaceRenderer();
  refreshPresentation();
- if(soundMode!=='off')speakNow(cinematicPreference==='photolive'?'Fotografisk rörlig demovy':'Dynamisk tredimensionell vy');
 });
 const selectedMeters=new Set(window.innerWidth<=520?['watts','speed','distance']:['watts','cadence','speed','distance','position','peloton']);
 const meterCards={watts:'watts',cadence:'cadence',speed:'speed',distance:'distance',position:'position'};
@@ -3103,9 +3097,9 @@ function raceDraw(timestamp){
  rideAudio.update(st?.speedKmh||0,S.telemetry?.cadence||0,S.liveWatts,S.running, S.route?.surface||'asphalt', gradeAtProgress(),activeSceneResult());
  const drawState={...st,cadence:Number(S.telemetry?.cadence||82),player:{...st.player,km:st.player.km+st.speedKmh*extra},others:st.others.map(b=>({...b,km:b.km+(b.speedKmh||20)*extra}))};
  window.__qcdsRideSnapshot=drawState;
- refreshPresentation();const visual=activeSceneResult();const photoOn=S.route?.demo===true&&(cinematicPreference==='photolive'||!sceneRenderer)&&visual.biome==='alpine';
+ refreshPresentation();const visual=activeSceneResult();const photoOn=false;
  photoCanvas.hidden=!photoOn;
- const scenic=photoOn?'none':activeGraphics==='webgl'&&S.route?.demo===true&&visual.biome==='alpine'&&visual.state.season!=='winter'?'alpine':'none';if($('cinematicArena').dataset.scenic!==scenic)$('cinematicArena').dataset.scenic=scenic;
+ const scenic='none';if($('cinematicArena').dataset.scenic!==scenic)$('cinematicArena').dataset.scenic=scenic;
  if(photoOn){
   const view=makeRouteVisual(S.route,S.km*1000);
   const rendered=drawPhotoLive(photoCtx,cw,ch,drawState,now/1000,view,visual,$('sceneQuality').value);
